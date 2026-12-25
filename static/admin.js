@@ -417,6 +417,17 @@ async function logsTab() {
 }
 
 // ---------- 백업 ----------
+// "append": true 가 든 파일은 지금 내용을 그대로 두고 묶음만 덧붙입니다. 같은 묶음이 이미 있으면 새것으로 바꿉니다.
+async function addGroups(groups) {
+  const names = groups.map((g) => `'${g.name}'`).join(', ');
+  if (!confirm(`지금 내용은 그대로 두고 ${names} 묶음을 추가할까요? 게시하기 전까지 회원 화면은 그대로입니다.`)) return;
+  const all = state.content.groups;
+  for (const g of groups) { const i = all.findIndex((x) => x.id === g.id); if (i < 0) all.push(g); else all[i] = g; }
+  tab = 'screen';
+  await start(state); // 메인 화면 탭으로 옮깁니다
+  await save();
+  toast('묶음을 추가했습니다. 확인한 뒤 게시를 눌러 주세요.');
+}
 function backupTab() {
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: attempt(async () => {
     const f = file.files[0];
@@ -425,6 +436,7 @@ function backupTab() {
     let content;
     try { content = JSON.parse(await f.text()); } catch { throw new Error('7even-11even 백업 파일이 아닙니다.'); }
     if (!Array.isArray(content?.groups)) throw new Error('7even-11even 백업 파일이 아닙니다.');
+    if (content.append) return addGroups(content.groups);
     if (!confirm('지금 작업 중인 내용을 이 파일의 내용으로 바꿀까요? 게시하기 전까지 회원 화면은 그대로입니다.')) return;
     await saving;
     await call('/api/admin/draft', { content, rev: state.rev });
