@@ -48,7 +48,7 @@ th { font-size: 14px; color: var(--muted); white-space: nowrap; }
 .people small { margin-left: auto; color: var(--muted); }
 .field + .hint { margin-top: 12px; }
 .print-area { display: none; }
-.preview { display: grid; justify-items: center; padding: 14px; border-radius: 10px; background: #cfd6d1; }
+.preview { display: grid; justify-items: center; padding: 14px; border-radius: 10px; background: var(--green-soft); }
 .preview iframe { width: 100%; height: 720px; border: 0; border-radius: 8px; background: #fff; }
 .preview.phone iframe { width: 390px; max-width: 100%; }
 

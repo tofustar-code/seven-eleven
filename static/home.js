@@ -7,8 +7,8 @@ let data = null;
 const isNew = (d) => d && (Date.parse(data.today) - Date.parse(d)) / 864e5 < 7;
 function draw(query) {
   const q = plain(query);
-  const groups = data.groups.map((g) => ({ ...g, links: q ? g.links.filter((l) => plain(g.name + l.name).includes(q)) : g.links })).filter((g) => g.links.length);
-  $('#groups').replaceChildren(...groups.map((g) => el('section', { class: 'group' },
+  const groups = data.groups.map((g, i) => ({ ...g, tone: i % 7, links: q ? g.links.filter((l) => plain(g.name + l.name).includes(q)) : g.links })).filter((g) => g.links.length);
+  $('#groups').replaceChildren(...groups.map((g) => el('section', { class: `group tone${g.tone}` },
     el('h2', {}, g.name),
     el('div', { class: 'links' }, g.links.map((l) => el('a', { class: 'link', href: l.url, ...external }, el('span', {}, l.name), isNew(l.updated) && el('span', { class: 'tag' }, '새로 바뀜')))))));
   $('#groups').hidden = !groups.length;
