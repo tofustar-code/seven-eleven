@@ -169,7 +169,13 @@ function editGroup(group) {
   editor(group ? '묶음 수정' : '묶음 추가', [field('묶음 이름', 'name', group?.name, { required: true, maxlength: 30 })], (f) => {
     if (group) group.name = f.name.trim(); else state.content.groups.push({ id: newId(), name: f.name.trim(), links: [] });
     save();
-  }, group && (() => { state.content.groups.splice(state.content.groups.indexOf(group), 1); save(); }));
+  });
+}
+function deleteGroup(group) {
+  const n = group.links.length;
+  if (!confirm(`'${group.name}' 묶음을 삭제할까요?${n ? `\n안에 있는 링크 ${n}개도 함께 삭제됩니다. 남길 링크는 먼저 다른 묶음으로 옮겨 주세요.` : ''}\n게시하기 전까지 회원 화면은 그대로입니다.`)) return;
+  state.content.groups.splice(state.content.groups.indexOf(group), 1);
+  save();
 }
 function editNotice(n) {
   const arr = state.content.notices;
@@ -199,7 +205,7 @@ function screenTab() {
     el('div', { class: 'panel-head' }, el('h2', {}, '링크 묶음'), button('묶음 추가', () => editGroup(), 'small')),
     el('p', { class: 'hint' }, '이름을 누르면 수정하고, 끌어 놓으면 순서나 묶음이 바뀝니다.'),
     el('div', { class: 'edit-groups' }, c.groups.map((g, i) => dropZone(el('section', { class: 'panel' },
-      el('div', { class: 'panel-head' }, el('h3', {}, g.name), arrows(c.groups, i, g.name), button('이름', () => editGroup(g), 'small'), button('링크 추가', () => editLink(g), 'small')),
+      el('div', { class: 'panel-head' }, el('h3', {}, g.name), arrows(c.groups, i, g.name), button('이름', () => editGroup(g), 'small'), button('링크 추가', () => editLink(g), 'small'), button('삭제', () => deleteGroup(g), 'small danger')),
       g.links.map((l, j) => linkRow(g, l, j))), (from, moving) => { from.links.splice(from.links.indexOf(moving), 1); g.links.push(moving); }))));
 }
 
