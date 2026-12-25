@@ -30,6 +30,9 @@ export const day = (d) => `${+d.slice(0, 4)}. ${+d.slice(5, 7)}. ${+d.slice(8)}.
 export const period = (p) => (p.end && p.end !== p.start ? `${day(p.start)} ~ ${day(p.end)}` : day(p.start));
 export const lastDay = (p) => p.end || p.start;
 
+// 제목 글꼴은 화면을 먼저 보여 준 뒤에 받습니다. 화면에 나온 글자가 든 조각만 내려받습니다.
+document.head.append(el('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap' }));
+
 // ---------- 로그인 정보 ----------
 // 같은 github.io 주소를 쓰는 다른 사이트(더불어숲 등)와 섞이지 않도록 이름을 따로 씁니다.
 // 자동 접속을 고르면 이 기기에, 아니면 창을 닫을 때까지만 보관합니다.

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#fffdf9">
+<title>7even-11even 이미지 제작</title>
+<link rel="icon" href="static/icon-192.png">
+<link rel="apple-touch-icon" href="static/icon-192.png">
+<link rel="manifest" href="static/manifest.webmanifest">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="modulepreload" href="static/studio.js">
+<link rel="modulepreload" href="static/prompts.js">
+<link rel="modulepreload" href="static/common.js">
+<link rel="modulepreload" href="static/config.js">
+<link rel="stylesheet" href="static/style.css">
+<script type="module" src="static/studio.js"></script>
+</head>
+<body class="page">
+<header class="top">
+  <div class="top-in"><a class="logo" href="index.html" data-page><span class="brand"><i>7</i>even – <i>11</i>even</span></a><button id="account" class="btn small" type="button">내 계정</button></div>
+  <nav class="menu" aria-label="주 메뉴"><a href="index.html" data-page>메인</a><a href="plan.html" data-page>Plan</a><a href="studio.html" data-page aria-current="page">이미지 제작</a></nav>
+</header>
+<main class="wrap studio">
+  <h1 class="page-title">이미지 제작</h1>
+  <p class="hint">사진을 그림으로 바꿔 보세요. 그림은 ChatGPT나 제미나이에서 만들어지므로 둘 중 한 곳의 계정이 필요합니다.</p>
+  <div id="studio" hidden></div>
+  <p id="empty" class="empty">불러오는 중입니다…</p>
+</main>
+<footer class="foot"><div class="foot-in"><span>7even-11even</span><a class="admin-link" href="admin.html">관리자</a></div></footer>
+</body>
+</html>
