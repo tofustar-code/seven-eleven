@@ -98,6 +98,17 @@ export function dialog(title, content, { wide, onclose } = {}) {
   return d;
 }
 
+// 휴대전화 홈 화면에 앱으로 설치할 수 있을 때만 '앱 설치' 버튼을 보여 줍니다. 이미 설치했거나 지원하지 않는 브라우저에는 나오지 않습니다.
+if (!onAdminPage) {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    $('.install')?.remove();
+    const b = el('button', { type: 'button', class: 'btn small install', onclick: () => { b.remove(); e.prompt(); } }, '앱 설치');
+    ($('.menu') || $('.gate-box'))?.append(b);
+  });
+  window.addEventListener('appinstalled', () => { $('.install')?.remove(); toast('앱을 설치했습니다. 홈 화면에서 열 수 있습니다.'); });
+}
+
 // 메인과 Plan 화면의 '내 계정'
 export function setupAccount(me) {
   const button = $('#account');

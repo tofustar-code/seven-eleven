@@ -1,6 +1,8 @@
 {
   "name": "7even-11even",
   "short_name": "7even-11even",
+  "description": "7even-11even 링크와 Plan, 이미지 제작",
+  "lang": "ko",
   "start_url": "../index.html",
   "scope": "../",
   "display": "standalone",
@@ -8,6 +10,11 @@
   "theme_color": "#fffdf9",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Plan", "url": "../plan.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "이미지 제작", "url": "../studio.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }
