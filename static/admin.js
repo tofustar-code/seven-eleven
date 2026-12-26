@@ -3,7 +3,7 @@ import { $, admin, api, dialog, el, lastDay, logo, period, toast } from './commo
 const app = $('#app');
 const newId = () => crypto.randomUUID().slice(0, 8);
 const when = (ms) => (ms ? new Date(ms).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' }) : '-');
-let state, tab = 'screen', dirty = false, saving = Promise.resolve();
+let state, tab = 'sites', dirty = false, saving = Promise.resolve();
 
 // 30분이 지나 로그아웃되면 어디서든 로그인 화면으로 돌아갑니다.
 async function call(path, body) {
@@ -41,7 +41,7 @@ function showLogin(message = '') {
 }
 
 // ---------- 틀 ----------
-const TABS = { screen: ['메인 화면', screenTab], plans: ['Plan', plansTab], users: ['회원', usersTab], logs: ['접속 기록', logsTab], backup: ['백업·되돌리기', backupTab] };
+const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['Plan', plansTab], users: ['회원', usersTab], logs: ['접속 기록', logsTab], backup: ['백업·되돌리기', backupTab] };
 async function start(given) {
   state = given || await call('/api/admin/state');
   dirty = state.changed;
@@ -123,6 +123,32 @@ const arrows = (arr, i, name) => [
   el('button', { type: 'button', class: 'icon', 'aria-label': `${name} 위로`, onclick: () => move(arr, i, -1) }, '▲'),
   el('button', { type: 'button', class: 'icon', 'aria-label': `${name} 아래로`, onclick: () => move(arr, i, 1) }, '▼')];
 
+// ---------- 웹페이지 관리 ----------
+// GitHub Pages로 만든 페이지만 모아 화면, 관리자, 저장소로 바로 갑니다. 회원 화면에서 숨긴 링크도 나옵니다.
+function repoOf(url) {
+  try {
+    const u = new URL(url), owner = /^([\w-]+)\.github\.io$/i.exec(u.hostname)?.[1], name = u.pathname.split('/')[1];
+    return owner && name ? `https://github.com/${owner}/${name}` : '';
+  } catch { return ''; }
+}
+const isAdminLink = (l) => /관리자$/.test(l.name);
+function sitesTab() {
+  const groups = state.content.groups.filter((g) => g.id !== 'fav');
+  const all = groups.flatMap((g) => g.links), admins = all.filter((l) => repoOf(l.url) && isAdminLink(l));
+  const go = (label, href, cls = '') => el('a', { class: `btn small ${cls}`, href, target: '_blank', rel: 'noopener noreferrer' }, label);
+  const row = (g, l) => {
+    const repo = repoOf(l.url), manage = admins.find((a) => repoOf(a.url) === repo);
+    return el('div', { class: `row site ${l.hidden ? 'off' : ''}` },
+      el('button', { type: 'button', class: 'open', onclick: () => editLink(g, l) }, l.name, l.hidden && el('small', {}, '회원 화면에서 숨김')),
+      go('열기', l.url), manage && go('관리자', manage.url, 'main'), go('저장소', repo));
+  };
+  const parts = groups.map((g) => [g, g.links.filter((l) => repoOf(l.url) && !isAdminLink(l))]).filter(([, links]) => links.length);
+  $('#view').replaceChildren(bar(),
+    el('p', { class: 'hint' }, '직접 만든 웹페이지를 분류별로 모았습니다. 이름을 누르면 이름, 주소, 분류를 바꿀 수 있습니다.'),
+    parts.length ? el('div', {}, parts.map(([g, links]) => el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, g.name)), links.map((l) => row(g, l)))))
+      : el('p', { class: 'empty' }, '등록된 웹페이지가 없습니다.'));
+}
+
 // ---------- 메인 화면 ----------
 let dragged = null;
 function dropZone(node, ondrop) {
@@ -152,7 +178,7 @@ function linkRow(group, link, i) {
 function editLink(group, link) {
   const groups = state.content.groups;
   editor(link ? '링크 수정' : '링크 추가', [
-    field('이름', 'name', link?.name, { required: true, maxlength: 50 }),
+    field('이름', 'name', link?.name, { required: true, maxlength: 50 }, '"상위 페이지 > 하위 페이지"로 적으면 같은 묶음의 상위 페이지 아래에 놓입니다.'),
     field('주소', 'url', link?.url, { type: 'url', required: true, placeholder: 'https://' }),
     field('묶음', 'group', group.id, { options: groups.map((g) => [g.id, g.name]) }),
     tick('"새로 바뀜" 표시를 7일간 붙이기', 'mark', !link), tick('회원 화면에서 숨기기', 'hidden', link?.hidden),
@@ -434,6 +460,38 @@ async function addGroups(groups) {
   await save();
   toast('묶음을 추가했습니다. 확인한 뒤 게시를 눌러 주세요.');
 }
+// "arrange": true 가 든 파일은 지금 등록된 링크를 새 분류로 옮깁니다. 공지와 Plan은 건드리지 않습니다.
+// 파일에 없는 링크는 원래 묶음에 남기고, 주소가 같은 링크는 하나로 합칩니다. 지금 없는 개인 링크는 새로 만들지 않습니다.
+async function arrange(groups) {
+  const live = state.content.groups.flatMap((g) => g.links.map((l) => ({ ...l, from: g })));
+  const same = (u) => u.trim().replace(/\/(index\.html)?$/, '').toLowerCase();
+  const pack = ({ id, name, url, hidden, updated }) => ({ id, name, url, hidden: !!hidden, updated: updated || '' });
+  const next = groups.map((g) => ({ id: g.id, name: g.name, links: g.links.map((x) => {
+    if (x.copy) return x;
+    const old = live.find((l) => l.id === x.id && (!x.url || same(l.url) === same(x.url))) || (x.url && live.find((l) => l.from.id !== 'fav' && same(l.url) === same(x.url)));
+    if (!old) return x.url ? pack(x) : null;
+    return pack({ ...old, id: x.id, name: x.name || old.name, hidden: x.hidden ?? old.hidden });
+  }).filter(Boolean) }));
+  const placed = next.flatMap((g) => g.links.filter((l) => !l.copy));
+  for (const g of next) g.links = g.links.map((x) => { const l = x.copy && placed.find((p) => p.id === x.copy); return x.copy ? l && pack({ ...l, id: x.id, name: x.name || l.name, hidden: false }) : x; }).filter(Boolean);
+  const urls = new Set(placed.map((l) => same(l.url)));
+  let left = 0;
+  for (const l of live) {
+    if (urls.has(same(l.url))) continue;
+    urls.add(same(l.url));
+    left++;
+    let g = next.find((x) => x.id === l.from.id && x.id !== 'fav');
+    if (!g) next.push(g = { id: l.from.id === 'fav' ? newId() : l.from.id, name: l.from.name, links: [] });
+    g.links.push(pack({ ...l, id: next.some((x) => x.links.some((y) => y.id === l.id)) ? newId() : l.id }));
+  }
+  const keep = next.filter((g) => g.links.length);
+  if (!confirm(`링크를 ${keep.length}개 묶음으로 다시 나눌까요?\n${keep.map((g) => g.name).join(', ')}\n\n파일에 없는 링크 ${left}개는 원래 묶음에 남깁니다. 주소가 같은 링크는 하나로 합칩니다. 공지와 Plan은 그대로입니다.\n게시하기 전까지 회원 화면은 그대로입니다.`)) return;
+  state.content.groups = keep;
+  tab = 'screen';
+  await start(state);
+  await save();
+  toast('새 분류로 옮겼습니다. 미리보기로 확인한 뒤 게시를 눌러 주세요.');
+}
 function backupTab() {
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: attempt(async () => {
     const f = file.files[0];
@@ -442,6 +500,7 @@ function backupTab() {
     let content;
     try { content = JSON.parse(await f.text()); } catch { throw new Error('7even-11even 백업 파일이 아닙니다.'); }
     if (!Array.isArray(content?.groups)) throw new Error('7even-11even 백업 파일이 아닙니다.');
+    if (content.arrange) return arrange(content.groups);
     if (content.append) return addGroups(content.groups);
     if (!confirm('지금 작업 중인 내용을 이 파일의 내용으로 바꿀까요? 게시하기 전까지 회원 화면은 그대로입니다.')) return;
     await saving;

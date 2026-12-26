@@ -90,6 +90,10 @@ button { cursor: pointer; }
 .link:hover { border-color: var(--tone); background: var(--card); }
 .link svg { flex: none; width: 15px; height: 15px; color: var(--tone); }
 .tag { margin-left: auto; padding: 1px 7px; border-radius: 99px; background: var(--main); color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; }
+/* 상위 페이지와 그 하위 페이지 */
+.bundle { grid-column: 1 / -1; display: grid; gap: 6px; }
+.bundle > .link { font-weight: 700; }
+.subs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin-left: 8px; padding-left: 10px; border-left: 2px solid var(--tone); }
 /* 묶음 색. 8번째 묶음부터는 처음 색으로 돌아갑니다. */
 .tone0 { --tone: #a5533a; } .tone1 { --tone: #47695a; } .tone2 { --tone: #b0822f; } .tone3 { --tone: #4f6b86; }
 .tone4 { --tone: #7d5470; } .tone5 { --tone: #76783f; } .tone6 { --tone: #7a5b45; }

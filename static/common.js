@@ -30,6 +30,19 @@ export const day = (d) => `${+d.slice(0, 4)}. ${+d.slice(5, 7)}. ${+d.slice(8)}.
 export const period = (p) => (p.end && p.end !== p.start ? `${day(p.start)} ~ ${day(p.end)}` : day(p.start));
 export const lastDay = (p) => p.end || p.start;
 
+// 이름을 "상위 페이지 > 하위 페이지"로 적은 링크는 같은 묶음의 상위 페이지 아래로 모읍니다. 상위 페이지가 없으면 적은 이름 그대로 보여 줍니다.
+const SUB = /^(.+?)\s*>\s*(.+)$/;
+export function nest(links) {
+  const tops = new Map(), out = [];
+  for (const l of links) if (!SUB.test(l.name) && !tops.has(l.name)) tops.set(l.name, { ...l, label: l.name, subs: [] });
+  for (const l of links) {
+    const [, parent, label] = SUB.exec(l.name) || [];
+    if (tops.has(parent)) tops.get(parent).subs.push({ ...l, label });
+    else out.push(tops.get(l.name)?.id === l.id ? tops.get(l.name) : { ...l, label: l.name, subs: [] });
+  }
+  return out;
+}
+
 // 제목 글꼴은 화면을 먼저 보여 준 뒤에 받습니다. 화면에 나온 글자가 든 조각만 내려받습니다.
 document.head.append(el('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap' }));
 

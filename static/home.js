@@ -1,4 +1,4 @@
-import { $, el, lastDay, period, setupAccount, showHome } from './common.js';
+import { $, el, lastDay, nest, period, setupAccount, showHome } from './common.js';
 
 // 구글 문서와 그 밖의 사이트를 다른 그림으로 구분합니다.
 const SVG = 'http://www.w3.org/2000/svg';
@@ -13,16 +13,20 @@ function icon(url) {
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 const plain = (s) => s.normalize('NFC').toLowerCase().replace(/\s/g, '');
 
+const FAV = 'fav'; // 맨 위에 전체 폭으로 놓는 '자주 쓰는 페이지' 묶음의 id
+
 let data = null;
 const isNew = (d) => d && (Date.parse(data.today) - Date.parse(d)) / 864e5 < 7;
 function draw(query) {
   const q = plain(query);
   const groups = data.groups.map((g, i) => ({ ...g, tone: i % 7, links: q ? g.links.filter((l) => plain(g.name + l.name).includes(q)) : g.links })).filter((g) => g.links.length);
-  const n = groups.length, rest = n % 3;
-  const shape = (g, i) => (rest === 1 && i === n - 1 ? 'full' : rest === 2 && i >= n - 2 ? 'half' : g.links.length > 6 ? 'many' : '');
+  // 맨 위의 '자주 쓰는 페이지'는 전체 폭을 쓰고, 나머지 묶음끼리 줄을 맞춥니다.
+  const first = groups[0]?.id === FAV ? 1 : 0, n = groups.length, rest = (n - first) % 3;
+  const shape = (g, i) => (i < first ? 'full' : rest === 1 && i === n - 1 ? 'full' : rest === 2 && i >= n - 2 ? 'half' : g.links.length > 6 ? 'many' : '');
+  const link = (l) => el('a', { class: 'link', href: l.url, ...external }, icon(l.url), el('span', {}, l.label), isNew(l.updated) && el('span', { class: 'tag' }, '새로 바뀜'));
   $('#groups').replaceChildren(...groups.map((g, i) => el('section', { class: `group tone${g.tone} ${shape(g, i)}` },
     el('h2', {}, g.name),
-    el('div', { class: 'links' }, g.links.map((l) => el('a', { class: 'link', href: l.url, ...external }, icon(l.url), el('span', {}, l.name), isNew(l.updated) && el('span', { class: 'tag' }, '새로 바뀜')))))));
+    el('div', { class: 'links' }, nest(g.links).map((l) => (l.subs.length ? el('div', { class: 'bundle' }, link(l), el('div', { class: 'subs', role: 'group', 'aria-label': `${l.label} 하위 페이지` }, l.subs.map(link))) : link(l)))))));
   $('#groups').hidden = !groups.length;
   $('#empty').hidden = groups.length > 0;
   $('#empty').textContent = q ? `"${query.trim()}"에 맞는 링크가 없습니다.` : '아직 등록된 링크가 없습니다.';
