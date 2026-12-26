@@ -1,5 +1,5 @@
 // 구글 캘린더 일정. 링크와 따로 받아, 캘린더가 늦거나 안 돼도 다른 화면은 그대로 나옵니다.
-import { api, el, leave, onReturn, reloaded, session } from './common.js?v=20261226b';
+import { api, el, leave, onReturn, reloaded, session } from './common.js?v=20261226d';
 
 export const todayKst = () => new Date(Date.now() + 324e5).toISOString().slice(0, 10);
 export const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
@@ -7,8 +7,8 @@ export const endOf = (e) => e.end || e.start;
 export const dayName = (d) => `${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${'일월화수목금토'[new Date(d).getUTCDay()]}요일`;
 // 여러 날 일정은 날짜를, 하루 일정은 시각을 보여 줍니다.
 export const span = (e) => (e.end ? `${dayName(e.start)}${e.time ? ` ${e.time}` : ''} ~ ${dayName(e.end)}${e.till ? ` ${e.till}` : ''}` : e.time ? `${e.time}${e.till ? ` ~ ${e.till}` : ''}` : '하루 종일');
-// 관리 화면에서 직접 적은 Plan도 같은 모양으로 바꿔 함께 보여 줍니다.
-export const own = (plans) => plans.map((p) => ({ id: p.id, title: p.title, start: p.start, end: p.end && p.end !== p.start ? p.end : '', time: '', till: '', place: '', note: p.note, url: p.url, cal: '직접 적은 Plan', color: '' }));
+// 관리 화면에서 직접 적은 플랜도 같은 모양으로 바꿔 함께 보여 줍니다.
+export const own = (plans) => plans.map((p) => ({ id: p.id, title: p.title, start: p.start, end: p.end && p.end !== p.start ? p.end : '', time: '', till: '', place: '', note: p.note, url: p.url, cal: '직접 적은 플랜', color: '' }));
 export const sorted = (list) => list.sort((a, b) => a.start.localeCompare(b.start) || a.time.localeCompare(b.time));
 // 오늘부터의 일정. 되풀이되는 일정은 가장 가까운 한 번만 넣습니다.
 export function upcoming(list, max) {

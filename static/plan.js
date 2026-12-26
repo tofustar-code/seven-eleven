@@ -1,5 +1,5 @@
-import { $, api, el, leave, showHome } from './common.js?v=20261226b';
-import { addDays, dayName, dot, endOf, own, showCalendar, sorted, span, todayKst, upcoming } from './calendar.js?v=20261226b';
+import { $, api, el, leave, showHome } from './common.js?v=20261226d';
+import { addDays, dayName, dot, endOf, own, showCalendar, sorted, span, todayKst, upcoming } from './calendar.js?v=20261226d';
 
 const WEEK = '일월화수목금토';
 let base = null, plans = [], day = todayKst(), month = day.slice(0, 7), note = '';
@@ -18,7 +18,7 @@ function draw() {
   const list = events(month), today = todayKst(), first = `${month}-01`, from = addDays(first, -new Date(first).getUTCDay()), focused = document.activeElement?.dataset?.day;
   const last = addDays(`${shift(month, 1)}-01`, -1), weeks = Math.ceil((new Date(first).getUTCDay() + +last.slice(8)) / 7);
   $('#title').textContent = `${+month.slice(0, 4)}년 ${+month.slice(5)}월`;
-  document.title = `${$('#title').textContent} Plan | 7even-11even`;
+  document.title = `${$('#title').textContent} 플랜 | 7even-11even`;
   $('#google').href = `https://calendar.google.com/calendar/r/month/${+month.slice(0, 4)}/${+month.slice(5)}/1`;
   $('#note').textContent = note; $('#note').hidden = !note;
   $('#month').replaceChildren(...[...WEEK].map((w) => el('b', { 'aria-hidden': 'true' }, w)), ...Array.from({ length: weeks * 7 }, (_, i) => {

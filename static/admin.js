@@ -1,4 +1,4 @@
-import { $, api, dialog, el, lastDay, leave, logo, period, session, toast } from './common.js?v=20261226b';
+import { $, api, dialog, el, lastDay, leave, logo, period, session, toast } from './common.js?v=20261226d';
 
 const app = $('#app');
 const newId = () => crypto.randomUUID().slice(0, 8);
@@ -18,7 +18,7 @@ const button = (label, onclick, cls = '') => el('button', { type: 'button', clas
 } }, label);
 
 // ---------- 틀 ----------
-const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['Plan', plansTab], studio: ['이미지 제작', studioTab], devices: ['로그인한 기기', devicesTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab] };
+const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['플랜', plansTab], studio: ['이미지 제작', studioTab], devices: ['로그인한 기기', devicesTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab] };
 // 저장하지 못한 채 로그아웃되면 이 창에 잠시 두었다가, 다시 로그인하면 이어서 저장합니다.
 const LEFT = 'seveneleven-unsaved';
 async function start(given) {
@@ -228,10 +228,10 @@ function screenTab() {
       g.links.map((l, j) => linkRow(g, l, j))), (from, moving) => { from.links.splice(from.links.indexOf(moving), 1); g.links.push(moving); }))));
 }
 
-// ---------- Plan ----------
+// ---------- 플랜 ----------
 function editPlan(p) {
   const arr = state.content.plans;
-  editor(p ? 'Plan 수정' : 'Plan 추가', [
+  editor(p ? '플랜 수정' : '플랜 추가', [
     field('이름', 'title', p?.title, { required: true, maxlength: 60 }),
     field('시작일', 'start', p?.start, { type: 'date', required: true }),
     field('종료일(선택)', 'end', p?.end, { type: 'date' }, '하루짜리 계획이면 비워 두세요.'),
@@ -258,7 +258,7 @@ async function calendarPanel(box) {
     el('div', { class: 'actions' }, button('고른 캘린더 저장', attempt(async () => {
       await call('calendars/set', { ids: boxes.filter(([, i]) => i.checked).map(([c]) => c.id) });
       session.put('calendar', null);
-      toast('저장했습니다. Plan 화면을 열면 고른 캘린더가 나옵니다.');
+      toast('저장했습니다. 플랜 화면을 열면 고른 캘린더가 나옵니다.');
     }), 'main')));
 }
 function plansTab() {
@@ -268,10 +268,10 @@ function plansTab() {
   $('#view').replaceChildren(bar(),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '보여 줄 구글 캘린더'), el('a', { class: 'btn small', href: 'https://calendar.google.com/calendar/r', target: '_blank', rel: 'noopener noreferrer' }, '구글 캘린더 열기')),
       el('p', { class: 'hint' }, '일정은 구글 캘린더에서 적고 고칩니다. 여기서는 읽기만 하며, 고친 일정은 10분 안에 나옵니다.'), box),
-    el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '직접 적은 Plan'), button('Plan 추가', () => editPlan(), 'small')),
-      el('p', { class: 'hint' }, '구글 캘린더에 넣지 않을 계획만 적습니다. Plan 화면에 함께 나옵니다.'),
+    el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '직접 적은 플랜'), button('플랜 추가', () => editPlan(), 'small')),
+      el('p', { class: 'hint' }, '구글 캘린더에 넣지 않을 계획만 적습니다. 플랜 화면에 함께 나옵니다.'),
       sorted.length ? sorted.map((p) => el('div', { class: `row ${p.hidden ? 'off' : ''}` }, el('button', { type: 'button', class: 'open', onclick: () => editPlan(p) }, p.title,
-        el('small', {}, `${period(p)} · ${step(p)}${p.hidden ? ' · 숨김' : ''}`)))) : el('p', { class: 'hint' }, '적어 둔 Plan이 없습니다.')));
+        el('small', {}, `${period(p)} · ${step(p)}${p.hidden ? ' · 숨김' : ''}`)))) : el('p', { class: 'hint' }, '적어 둔 플랜이 없습니다.')));
   if (!old) calendarPanel(box);
 }
 
@@ -294,14 +294,14 @@ function editStyle(id) {
   }, p && (() => { const arr = styles(); if (arr.length < 2) return toast('그림 방식은 하나 이상 있어야 합니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function studioTab() {
-  if (!basic.length) basic = (await import('./prompts.js?v=20261226b')).PROMPTS;
+  if (!basic.length) basic = (await import('./prompts.js?v=20261226d')).PROMPTS;
   if (tab !== 'studio') return;
   const own = Boolean(state.content.prompts?.length), arr = own ? state.content.prompts : basic;
   const shift = (i, step) => { if (arr[i + step]) move(styles(), i, step); };
   $('#view').replaceChildren(bar(), el('section', { class: 'panel' },
     el('div', { class: 'panel-head' }, el('h2', {}, '그림 방식과 명령문'), button('그림 방식 추가', () => editStyle(), 'small'),
       own && button('처음 상태로', () => { if (confirm('고친 그림 방식을 모두 버리고 처음 상태로 되돌릴까요?')) { state.content.prompts = []; save(); } }, 'small danger')),
-    el('p', { class: 'hint' }, '이미지 제작 화면에 이 순서대로 나옵니다. Plan 포스터는 다가오는 일정이 있으면 맨 뒤에 자동으로 붙습니다.'),
+    el('p', { class: 'hint' }, '이미지 제작 화면에 이 순서대로 나옵니다. 플랜 포스터는 다가오는 일정이 있으면 맨 뒤에 자동으로 붙습니다.'),
     arr.map((p, i) => el('div', { class: `row ${p.hidden ? 'off' : ''}` }, el('button', { type: 'button', class: 'open', onclick: () => editStyle(p.id) }, p.name, el('small', {}, [p.hint, p.hidden && '숨김'].filter(Boolean).join(' · '))),
       el('button', { type: 'button', class: 'icon', 'aria-label': `${p.name} 위로`, onclick: () => shift(i, -1) }, '▲'), el('button', { type: 'button', class: 'icon', 'aria-label': `${p.name} 아래로`, onclick: () => shift(i, 1) }, '▼')))));
 }
@@ -370,7 +370,7 @@ async function addGroups(groups) {
   await save(true);
   toast('묶음을 추가했습니다.');
 }
-// "arrange": true 가 든 파일은 지금 등록된 링크를 새 분류로 옮깁니다. 메모와 Plan은 건드리지 않습니다.
+// "arrange": true 가 든 파일은 지금 등록된 링크를 새 분류로 옮깁니다. 메모와 플랜은 건드리지 않습니다.
 // 파일에 없는 링크는 원래 묶음에 남기고, 주소가 같은 링크는 하나로 합칩니다. 지금 없는 개인 링크는 새로 만들지 않습니다.
 async function arrange(groups) {
   const live = state.content.groups.flatMap((g) => g.links.map((l) => ({ ...l, from: g })));
@@ -395,7 +395,7 @@ async function arrange(groups) {
     g.links.push(pack({ ...l, id: next.some((x) => x.links.some((y) => y.id === l.id)) ? newId() : l.id }));
   }
   const keep = next.filter((g) => g.links.length);
-  if (!confirm(`링크를 ${keep.length}개 묶음으로 다시 나눌까요?\n${keep.map((g) => g.name).join(', ')}\n\n파일에 없는 링크 ${left}개는 원래 묶음에 남깁니다. 주소가 같은 링크는 하나로 합칩니다. 메모와 Plan은 그대로입니다.`)) return;
+  if (!confirm(`링크를 ${keep.length}개 묶음으로 다시 나눌까요?\n${keep.map((g) => g.name).join(', ')}\n\n파일에 없는 링크 ${left}개는 원래 묶음에 남깁니다. 주소가 같은 링크는 하나로 합칩니다. 메모와 플랜은 그대로입니다.`)) return;
   state.content.groups = keep;
   tab = 'screen';
   await start(state);
@@ -426,7 +426,7 @@ function backupTab() {
       const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(state.content, null, 2)], { type: 'application/json' })), download: `7even-11even-백업-${state.today}.json` });
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }), button('불러오기', () => file.click()), file), el('p', { class: 'hint' }, '링크, 메모, 직접 적은 Plan, 그림 방식이 담깁니다. 구글 캘린더 일정은 들어가지 않습니다.')),
+    }), button('불러오기', () => file.click()), file), el('p', { class: 'hint' }, '링크, 메모, 직접 적은 플랜, 그림 방식이 담깁니다. 구글 캘린더 일정은 들어가지 않습니다.')),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '바꾸기 전 내용')), el('p', { class: 'hint' }, '내용을 바꾸면 바꾸기 전 것을 한 시간에 한 번씩, 스무 개까지 남깁니다.'),
       state.versions.length ? state.versions.map((v) => el('div', { class: 'row' }, el('span', { class: 'open' }, when(v.at), el('small', {}, v.note)),
         button('이 상태로 되돌리기', attempt(async () => { if (!confirm('메인 화면을 이 상태로 되돌릴까요? 지금 내용도 여기에 남습니다.')) return; await saving; await start(await call('revert', { id: v.id })); session.put('home', null); toast('되돌렸습니다.'); }), 'small'))) : el('p', { class: 'hint' }, '아직 남긴 내용이 없습니다.')));

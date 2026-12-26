@@ -1,5 +1,5 @@
 // 모든 화면이 함께 쓰는 기능
-import { SERVER } from './config.js?v=20261226b';
+import { SERVER } from './config.js?v=20261226d';
 
 document.documentElement.dataset.ready = '1'; // guard.js에 화면 파일을 모두 읽었다고 알립니다
 
@@ -141,7 +141,7 @@ export function onReturn(fn) {
 }
 export const reloaded = () => performance.getEntriesByType('navigation')[0]?.type === 'reload';
 
-// 메인, Plan, 이미지 제작은 같은 내용을 씁니다. 지난번 내용을 먼저 보여 주고, 새 내용이 있으면 바꿉니다.
+// 메인, 플랜, 이미지 제작은 같은 내용을 씁니다. 지난번 내용을 먼저 보여 주고, 새 내용이 있으면 바꿉니다.
 // 받은 지 1분이 안 됐으면 서버에 다시 묻지 않습니다. 새로 고침을 누르면 언제나 새로 받습니다.
 export async function showHome(show, again) {
   if (!session.token) return leave();
