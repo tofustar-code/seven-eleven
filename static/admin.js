@@ -41,7 +41,7 @@ function showLogin(message = '') {
 }
 
 // ---------- 틀 ----------
-const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['Plan', plansTab], users: ['회원', usersTab], logs: ['접속 기록', logsTab], backup: ['백업·되돌리기', backupTab] };
+const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['Plan', plansTab], users: ['회원', usersTab], logs: ['접속 기록', logsTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab] };
 async function start(given) {
   state = given || await call('/api/admin/state');
   dirty = state.changed;
@@ -132,6 +132,21 @@ function repoOf(url) {
   } catch { return ''; }
 }
 const isAdminLink = (l) => /관리자$/.test(l.name);
+// 직접 만든 페이지가 실제로 열리는지 확인합니다. 같은 주소(github.io)의 페이지라 이 화면에서 바로 물어볼 수 있습니다.
+const health = new Map(); // 주소 -> 열리면 true, 없는 페이지면 false
+async function checkSites() {
+  const urls = [...new Set(state.content.groups.flatMap((g) => g.links).map((l) => l.url).filter((u) => { try { return new URL(u).origin === location.origin; } catch { return false; } }))];
+  const waiting = [...urls];
+  let unknown = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let u; (u = waiting.pop());) {
+      try { health.set(u, (await fetch(u, { method: 'HEAD', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15000) })).ok); } catch { health.delete(u); unknown++; }
+    }
+  }));
+  if (tab === 'sites') sitesTab();
+  const bad = urls.filter((u) => health.get(u) === false).length;
+  toast(bad ? `열리지 않는 링크가 ${bad}개 있습니다.` : unknown ? `${unknown}개는 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.` : `링크 ${urls.length}개가 모두 열립니다.`);
+}
 function sitesTab() {
   const groups = state.content.groups.filter((g) => g.id !== 'fav');
   const all = groups.flatMap((g) => g.links), admins = all.filter((l) => repoOf(l.url) && isAdminLink(l));
@@ -139,12 +154,13 @@ function sitesTab() {
   const row = (g, l) => {
     const repo = repoOf(l.url), manage = admins.find((a) => repoOf(a.url) === repo);
     return el('div', { class: `row site ${l.hidden ? 'off' : ''}` },
-      el('button', { type: 'button', class: 'open', onclick: () => editLink(g, l) }, l.name, l.hidden && el('small', {}, '회원 화면에서 숨김')),
+      el('button', { type: 'button', class: 'open', onclick: () => editLink(g, l) }, l.name, l.hidden && el('small', {}, '회원 화면에서 숨김'), (health.get(l.url) === false || (manage && health.get(manage.url) === false)) && el('small', { class: 'broken' }, health.get(l.url) === false ? '페이지가 열리지 않습니다' : '관리자 페이지가 열리지 않습니다')),
       go('열기', l.url), manage && go('관리자', manage.url, 'main'), go('저장소', repo));
   };
   const parts = groups.map((g) => [g, g.links.filter((l) => repoOf(l.url) && !isAdminLink(l))]).filter(([, links]) => links.length);
   $('#view').replaceChildren(bar(),
     el('p', { class: 'hint' }, '직접 만든 웹페이지를 분류별로 모았습니다. 이름을 누르면 이름, 주소, 분류를 바꿀 수 있습니다.'),
+    el('div', { class: 'check-links', hidden: !parts.length }, button('링크 점검', checkSites, 'small')),
     parts.length ? el('div', {}, parts.map(([g, links]) => el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, g.name)), links.map((l) => row(g, l)))))
       : el('p', { class: 'empty' }, '등록된 웹페이지가 없습니다.'));
 }
@@ -446,6 +462,44 @@ async function logsTab() {
   $('#view').replaceChildren(el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '접속 기록')), el('p', { class: 'hint' }, '최근 300건을 보여 줍니다. 90일이 지난 기록은 자동으로 지워집니다.'),
     el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['일시', '내용', '성명', '상세'].map((h) => el('th', {}, h)))),
       el('tbody', {}, logs.map((l) => el('tr', {}, el('td', {}, when(l.at)), el('td', { class: `status ${/실패/.test(l.kind) ? 'bad' : ''}` }, l.kind), el('td', {}, l.who), el('td', {}, l.detail))))))));
+}
+
+// ---------- Claude ----------
+const CONSOLE = 'https://platform.claude.com/';
+const CLAUDE_LINKS = [['대시보드', 'dashboard'], ['사용량', 'spending/api-usage'], ['비용', 'spending/cost'], ['지출 한도', 'spending/spend-limits'], ['API 키', 'keys/api-keys'], ['Admin 키', 'keys/admin-keys']];
+const KEY_STATE = { active: '사용 중', inactive: '중지됨', expired: '만료됨' };
+const usd = (n) => (n > 0 && n < 0.01 ? '$0.01 미만' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD' }));
+async function claudeTab(fresh) {
+  const box = el('div'), refresh = () => claudeTab(true);
+  $('#view').replaceChildren(el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, 'Claude Console')),
+    el('p', { class: 'hint' }, '결제, 키 만들기, 지출 한도는 Claude Console에서 바꿉니다. 새 창으로 열립니다.'),
+    el('div', { class: 'console-links' }, CLAUDE_LINKS.map(([name, path], i) => el('a', { class: `btn ${i ? '' : 'main'}`, href: CONSOLE + path, target: '_blank', rel: 'noopener noreferrer' }, name)))), box);
+  box.replaceChildren(el('p', { class: 'empty' }, '불러오는 중입니다…'));
+  let c;
+  try { c = await call('/api/admin/claude', fresh === true ? { fresh: true } : {}); } catch (e) {
+    if (e.status !== 401) box.replaceChildren(el('section', { class: 'panel' }, el('p', {}, e.status === 404 ? '구글 서버 코드가 예전 버전입니다. 새 Code.gs로 바꾼 뒤 다시 열어 주세요.' : e.message), el('div', { class: 'actions' }, button('다시 시도', refresh))));
+    return;
+  }
+  if (!c.connected) {
+    box.replaceChildren(el('section', { class: 'panel' }, el('h2', {}, '비용과 키를 여기서 보려면'), el('p', {}, 'Claude Console에서 Admin 키를 만들어 이 사이트의 Apps Script 스크립트 속성에 CLAUDE_ADMIN_KEY로 저장합니다. 개인 계정이면 Console 설정에서 조직을 먼저 만들어야 합니다. 이 화면이나 채팅에는 키를 적지 마세요.')));
+    return;
+  }
+  const change = (k) => attempt(async () => {
+    const stop = k.status === 'active';
+    if (!confirm(stop ? `'${k.name}' 키를 중지할까요? 이 키를 쓰는 페이지에서 Claude가 바로 멈춥니다.` : `'${k.name}' 키를 다시 켤까요?`)) return;
+    k.status = (await call('/api/admin/claude/key', { id: k.id, status: stop ? 'inactive' : 'active' })).status;
+    draw();
+    toast(stop ? '키를 중지했습니다.' : '키를 다시 켰습니다.');
+  });
+  const draw = () => box.replaceChildren(
+    el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, `${c.month}월 API 비용`), button('새로 고침', refresh, 'small')),
+      el('p', { class: 'cost' }, el('strong', {}, usd(c.total)), ` 지난달 ${usd(c.last)}`),
+      el('p', { class: 'hint' }, `${c.refreshed ? `${when(c.refreshed)}까지 쓴 금액입니다. ` : '아직 집계된 자료가 없습니다. '}늦으면 하루 뒤에 반영되며 claude.ai 구독료는 들어 있지 않습니다.`),
+      c.models.length ? el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, '모델'), el('th', { class: 'num' }, '비용'))), el('tbody', {}, c.models.map((m) => el('tr', {}, el('td', {}, m.name), el('td', { class: 'num' }, usd(m.cost))))))) : null),
+    el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, 'API 키')), el('p', { class: 'hint' }, '쓰지 않거나 유출이 걱정되는 키는 바로 중지합니다.'),
+      c.keys.length ? el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['이름', '끝자리', '만든 날', '상태', ''].map((h) => el('th', {}, h)))),
+        el('tbody', {}, c.keys.map((k) => el('tr', {}, el('td', {}, k.name), el('td', {}, k.hint || '-'), el('td', {}, k.created ? new Date(k.created).toLocaleDateString('ko-KR') : '-'), el('td', { class: `status ${k.status === 'active' ? '' : 'warn'}` }, KEY_STATE[k.status] || k.status), el('td', {}, k.status !== 'expired' && button(k.status === 'active' ? '중지' : '다시 켜기', change(k), `small ${k.status === 'active' ? 'danger' : ''}`))))))) : el('p', {}, '만든 키가 없습니다.')));
+  if (tab === 'claude') draw();
 }
 
 // ---------- 백업 ----------

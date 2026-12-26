@@ -22,6 +22,8 @@ dialog.wide { width: min(720px, calc(100vw - 32px)); }
 .row.over { border-color: var(--accent); box-shadow: 0 -3px 0 var(--accent); }
 .panel.over { outline: 2px dashed var(--accent); }
 .row .open { flex: 1; min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; text-align: left; font-weight: 600; }
+.row .open .broken { color: #a32020; font-weight: 600; }
+.check-links { margin-bottom: 12px; }
 .row .open small { display: block; font-weight: 400; color: var(--muted); }
 .icon { width: 32px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
 .icon:hover { background: var(--beige); color: var(--main); }
@@ -59,6 +61,13 @@ th { font-size: 14px; color: var(--muted); white-space: nowrap; }
 .site { flex-wrap: wrap; }
 .site .open { flex: 1 1 200px; }
 .site .btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Claude */
+.console-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.console-links .btn { display: inline-flex; align-items: center; text-decoration: none; }
+.cost { margin: 0; color: var(--muted); }
+.cost strong { margin-right: 10px; color: var(--ink); font-size: 28px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* 인쇄 */
 @page { margin: 10mm; }

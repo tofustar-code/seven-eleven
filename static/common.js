@@ -74,7 +74,7 @@ function deviceName() {
 }
 
 // ---------- 서버 요청 ----------
-const READS = new Set(['home', 'admin/state', 'admin/users', 'admin/logs']);
+const READS = new Set(['home', 'admin/state', 'admin/users', 'admin/logs', 'admin/claude']);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function api(path, body = {}) {
   if (!SERVER) throw Object.assign(new Error('아직 설정이 끝나지 않았습니다. config.js에 구글 웹 앱 주소를 넣어 주세요.'), { status: 503 });
@@ -84,7 +84,7 @@ export async function api(path, body = {}) {
   for (let left = READS.has(action) ? 2 : 0; ; left--) {
     let data;
     try {
-      const res = await fetch(SERVER, { method: 'POST', body: payload, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const res = await fetch(SERVER, { method: 'POST', body: payload, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(READS.has(action) ? 60000 : 330000) });
       data = await res.json();
     } catch {
       if (left > 0) { await wait(600 + Math.random() * 1200); continue; }
@@ -177,6 +177,6 @@ export async function showHome(show) {
     if (JSON.stringify(data) !== JSON.stringify(last?.data)) show(data);
     if (!preview) session.saveHome(data);
   } catch (e) {
-    if (!last) { $('#empty').textContent = e.message; $('#empty').hidden = false; }
+    if (!last) { $('#empty').textContent = e.message; $('#empty').hidden = false; } else toast('서버에 연결하지 못해 지난번 내용을 보여 드립니다.');
   }
 }
