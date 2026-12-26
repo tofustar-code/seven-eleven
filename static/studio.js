@@ -1,8 +1,8 @@
 // 이미지 제작: 사진과 그림 방식을 고르면 명령문을 만들어 ChatGPT나 제미나이로 넘깁니다.
 // 고른 사진은 이 화면 안에서만 쓰고 서버로 보내지 않습니다.
-import { $, el, period, showHome, toast } from './common.js';
-import { own, showCalendar, upcoming } from './calendar.js';
-import { PROMPTS } from './prompts.js'; // 관리자 화면에서 고친 것이 없을 때 쓰는 기본 그림 방식
+import { $, el, period, showHome, toast } from './common.js?v=20261226b';
+import { own, showCalendar, upcoming } from './calendar.js?v=20261226b';
+import { PROMPTS } from './prompts.js?v=20261226b'; // 관리자 화면에서 고친 것이 없을 때 쓰는 기본 그림 방식
 
 const SITES = [['ChatGPT', 'https://chatgpt.com/'], ['제미나이', 'https://gemini.google.com/app']];
 const RATIOS = ['기본', '3:4', '4:5', '9:16', '1:1'];

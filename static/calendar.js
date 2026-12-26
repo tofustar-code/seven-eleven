@@ -1,5 +1,5 @@
 // 구글 캘린더 일정. 링크와 따로 받아, 캘린더가 늦거나 안 돼도 다른 화면은 그대로 나옵니다.
-import { api, el, leave, onReturn, reloaded, session } from './common.js';
+import { api, el, leave, onReturn, reloaded, session } from './common.js?v=20261226b';
 
 export const todayKst = () => new Date(Date.now() + 324e5).toISOString().slice(0, 10);
 export const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);

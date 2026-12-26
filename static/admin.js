@@ -1,4 +1,4 @@
-import { $, api, dialog, el, lastDay, leave, logo, period, session, toast } from './common.js';
+import { $, api, dialog, el, lastDay, leave, logo, period, session, toast } from './common.js?v=20261226b';
 
 const app = $('#app');
 const newId = () => crypto.randomUUID().slice(0, 8);
@@ -294,7 +294,7 @@ function editStyle(id) {
   }, p && (() => { const arr = styles(); if (arr.length < 2) return toast('그림 방식은 하나 이상 있어야 합니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function studioTab() {
-  if (!basic.length) basic = (await import('./prompts.js')).PROMPTS;
+  if (!basic.length) basic = (await import('./prompts.js?v=20261226b')).PROMPTS;
   if (tab !== 'studio') return;
   const own = Boolean(state.content.prompts?.length), arr = own ? state.content.prompts : basic;
   const shift = (i, step) => { if (arr[i + step]) move(styles(), i, step); };

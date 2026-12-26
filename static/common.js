@@ -1,5 +1,7 @@
 // 모든 화면이 함께 쓰는 기능
-import { SERVER } from './config.js';
+import { SERVER } from './config.js?v=20261226b';
+
+document.documentElement.dataset.ready = '1'; // guard.js에 화면 파일을 모두 읽었다고 알립니다
 
 // 조금 오래된 브라우저(2022년 이전)에는 없는 기능을 채웁니다.
 AbortSignal.timeout ??= (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
@@ -85,10 +87,12 @@ export async function api(action, body = {}) {
   const read = READS.has(action);
   const payload = JSON.stringify({ action, body: { ...body, ...(action === 'login' ? { device: deviceName() } : {}) }, token: session.token });
   // 구글 서버가 잠깐 바쁠 때를 대비해, 내용을 바꾸지 않는 요청만 다시 시도합니다.
-  for (let left = read ? 2 : 0; ; left--) {
+  // 메인 내용은 보통 1~3초면 옵니다. 답이 없으면 오래 붙잡지 않고 새로 묻습니다.
+  const limit = action === 'home' ? [30000, 20000, 12000] : read ? [45000, 45000] : [120000];
+  for (let left = read ? limit.length - 1 : 0; ; left--) {
     let data;
     try {
-      const res = await fetch(SERVER, { method: 'POST', body: payload, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(read ? 45000 : 120000) });
+      const res = await fetch(SERVER, { method: 'POST', body: payload, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(limit[left]) });
       data = await res.json();
     } catch {
       if (left > 0) { await wait(600 + Math.random() * 1200); continue; }
@@ -143,19 +147,21 @@ export async function showHome(show, again) {
   if (!session.token) return leave();
   if (!again) onReturn(() => showHome(show, true));
   const last = session.get('home');
-  if (last && !again) {
-    show(last.data);
-    if (!reloaded() && Math.abs(Date.now() - last.at) < 60000) return;
-  }
-  const empty = $('#empty');
+  let shown = false;
+  if (last && !again) try { show(last.data); shown = true; } catch (e) { console.error(e); } // 보관한 내용이 잘못됐으면 새로 받습니다
+  if (shown && !reloaded() && Math.abs(Date.now() - last.at) < 60000) return;
+  const empty = $('#empty'), slow = !shown && !again && empty && setTimeout(() => { empty.textContent = '구글 서버의 답을 기다리고 있습니다. 조금 걸릴 수 있습니다.'; }, 5000);
   try {
     const data = await api('home');
-    if (again || JSON.stringify(data) !== JSON.stringify(last?.data)) show(data);
+    clearTimeout(slow);
+    if (!shown || JSON.stringify(data) !== JSON.stringify(last?.data)) show(data);
     session.put('home', data);
   } catch (e) {
     if (e.status === 401) return leave();
-    if (last || !empty) return toast('서버에 연결하지 못해 지난번 내용을 보여 드립니다.');
-    empty.replaceChildren(e.message, el('br'), el('button', { type: 'button', class: 'btn', onclick: () => { empty.textContent = '불러오는 중입니다…'; showHome(show, true); } }, '다시 시도'));
+    clearTimeout(slow);
+    if (shown || (again && last) || !empty) return toast('서버에 연결하지 못해 지난번 내용을 보여 드립니다.');
+    if (e.status === undefined) console.error(e);
+    empty.replaceChildren(e.status === undefined ? '내용을 보여 주지 못했습니다. 화면을 새로 고쳐 주세요.' : e.message, el('br'), el('button', { type: 'button', class: 'btn', onclick: () => { empty.textContent = '불러오는 중입니다…'; showHome(show, true); } }, '다시 시도'));
     empty.hidden = false;
   }
 }

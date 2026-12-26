@@ -1,6 +1,6 @@
-import { $, el, nest, showHome } from './common.js';
-import { dayName, dot, own, showCalendar, span, upcoming } from './calendar.js';
-import { sky } from './sky.js';
+import { $, el, nest, showHome } from './common.js?v=20261226b';
+import { dayName, dot, own, showCalendar, span, upcoming } from './calendar.js?v=20261226b';
+import { sky } from './sky.js?v=20261226b';
 
 sky($('#sky'), $('#clock'));
 
