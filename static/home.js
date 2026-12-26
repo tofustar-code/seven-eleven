@@ -1,4 +1,5 @@
-import { $, el, lastDay, nest, period, setupAccount, showHome } from './common.js';
+import { $, el, nest, showHome } from './common.js';
+import { dayName, dot, own, showCalendar, span, upcoming } from './calendar.js';
 import { sky } from './sky.js';
 
 sky($('#sky'), $('#clock'));
@@ -38,18 +39,25 @@ function draw(query) {
 }
 function show(next) {
   data = next;
-  setupAccount(data.me);
   $('#greeting').textContent = data.greeting;
   $('#greeting').hidden = !data.greeting;
   $('#notices').hidden = !data.notices.length;
   $('#notices ul').replaceChildren(...data.notices.map((n) => el('li', {},
     n.url ? el('a', { href: n.url, ...external }, n.title) : el('span', {}, n.title),
     n.end && el('small', {}, `${+n.end.slice(5, 7)}월 ${+n.end.slice(8)}일까지`))));
-  const plans = data.plans.filter((p) => lastDay(p) >= data.today).slice(0, 3);
-  $('#next').hidden = !plans.length;
-  $('#next ul').replaceChildren(...plans.map((p) => el('li', {}, el('span', {}, p.title), el('small', {}, period(p)))));
+  drawNext();
   draw($('#search').value);
+}
+// 다가오는 일정 다섯 개. 링크 화면과 따로 받아 그립니다.
+let calendar = null, note = '';
+function drawNext() {
+  const list = upcoming([...(calendar?.events || []), ...own(data?.plans || [])], 5), say = $('#next p');
+  $('#next ul').replaceChildren(...list.map((e) => el('li', {}, dot(e), el('span', {}, e.title), el('small', {}, e.end ? span(e) : `${dayName(e.start)}${e.time ? ` ${e.time}` : ''}`))));
+  say.textContent = note || (list.length ? '' : '다가오는 일정이 없습니다.');
+  say.hidden = !say.textContent;
+  $('#next').hidden = false;
 }
 $('#search').addEventListener('input', (e) => { if (data) draw(e.target.value); });
 
 showHome(show);
+showCalendar((got, message) => { calendar = got; note = message; drawNext(); });

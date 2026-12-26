@@ -1,13 +1,14 @@
 // 이미지 제작: 사진과 그림 방식을 고르면 명령문을 만들어 ChatGPT나 제미나이로 넘깁니다.
 // 고른 사진은 이 화면 안에서만 쓰고 서버로 보내지 않습니다.
-import { $, el, period, setupAccount, showHome, toast } from './common.js';
+import { $, el, period, showHome, toast } from './common.js';
+import { own, showCalendar, upcoming } from './calendar.js';
 import { PROMPTS } from './prompts.js'; // 관리자 화면에서 고친 것이 없을 때 쓰는 기본 그림 방식
 
 const SITES = [['ChatGPT', 'https://chatgpt.com/'], ['제미나이', 'https://gemini.google.com/app']];
 const RATIOS = ['기본', '3:4', '4:5', '9:16', '1:1'];
-const POSTER = { id: 'poster', name: 'Plan 포스터', hint: '등록된 Plan을 담은 포스터' };
+const POSTER = { id: 'poster', name: 'Plan 포스터', hint: '다가오는 일정을 담은 포스터' };
 const picked = { photo: null, style: null, ratio: RATIOS[0], extra: '', planId: '', open: false };
-let plans = [], styles = PROMPTS;
+let plans = [], mine = [], events = [], ready = false, styles = PROMPTS;
 
 const btn = (label, onclick, cls = '', props = {}) => el('button', { type: 'button', class: `btn ${cls}`, onclick, ...props }, label);
 const plan = () => plans.find((p) => p.id === picked.planId) || plans[0];
@@ -73,7 +74,7 @@ function makeStep() {
   };
   const canShare = picked.photo && navigator.canShare?.({ files: [picked.photo.file] });
   return el('section', {}, title,
-    style === POSTER && plans.length > 1 && el('label', { class: 'field' }, el('span', {}, '포스터에 담을 Plan'),
+    style === POSTER && plans.length > 1 && el('label', { class: 'field' }, el('span', {}, '포스터에 담을 일정'),
       el('select', { id: 'plan', onchange: (e) => { picked.planId = e.target.value; preview.textContent = promptText(); } }, plans.map((p) => el('option', { value: p.id, selected: p === plan() }, `${p.title} (${period(p)})`)))),
     el('div', { class: 'ratios', role: 'group', 'aria-label': '그림 비율' }, RATIOS.map((r, i) => btn(r, () => { picked.ratio = r; draw(); }, '', { id: `ratio-${i}`, 'aria-pressed': String(r === picked.ratio) }))),
     el('label', { class: 'field' }, el('span', {}, '더 바라는 점(선택)'), extra),
@@ -123,10 +124,20 @@ async function sharePhoto(copy) {
   }
 }
 
+function setPlans() { plans = upcoming([...events, ...mine], 50); }
+showCalendar((got) => {
+  events = got?.events || [];
+  const before = JSON.stringify(plans);
+  setPlans();
+  if (!ready || JSON.stringify(plans) === before) return;
+  if (picked.style === POSTER && !plans.length) picked.style = null;
+  draw();
+});
 showHome((data) => {
-  setupAccount(data.me);
-  plans = data.plans;
+  mine = own(data.plans);
+  ready = true;
   styles = data.prompts?.length ? data.prompts : PROMPTS;
+  setPlans();
   picked.style = picked.style === POSTER ? (plans.length ? POSTER : null) : styles.find((s) => s.id === picked.style?.id) || null;
   $('#empty').hidden = true;
   $('#studio').hidden = false;

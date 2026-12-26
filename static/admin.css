@@ -1,4 +1,4 @@
-/* 관리자 화면과 안내장 인쇄에만 쓰는 모양. 회원 화면은 이 파일을 받지 않습니다. */
+/* 관리 화면에만 쓰는 모양. 메인 화면은 이 파일을 받지 않습니다. */
 dialog.wide { width: min(720px, calc(100vw - 32px)); }
 .actions + .panel-head { margin-top: 20px; }
 /* 관리자 */
@@ -10,7 +10,6 @@ dialog.wide { width: min(720px, calc(100vw - 32px)); }
 .tabs button[aria-selected=true] { border-color: var(--main); color: var(--main); font-weight: 700; }
 .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
 .bar .state { margin-right: auto; font-weight: 600; }
-.bar .state.dirty { color: var(--accent); }
 .panel { margin-bottom: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
 .panel-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .panel-head h2, .panel-head h3 { margin-right: auto; font-size: 17px; }
@@ -36,28 +35,10 @@ td .btn, button.name { white-space: nowrap; }
 .status { white-space: nowrap; font-weight: 600; }
 .status.warn { color: var(--accent); }
 .status.bad { color: var(--danger); }
-.pin-big { font: 700 20px/1.4 Consolas, monospace; letter-spacing: .12em; }
-.name { min-height: 36px; padding: 0; border: 0; background: none; color: var(--main); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.slip { display: grid; justify-items: center; gap: 10px; margin-top: 14px; padding: 24px; border: 1px solid var(--line); border-radius: 6px; background: #fff; text-align: center; }
-.slip > .brand { font-size: 26px; color: var(--main); }
-.slip > .brand i { color: inherit; }
-.slip-title { font-size: 20px; font-weight: 700; }
-.slip dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 36px; margin: 0; }
-.slip dt { color: var(--muted); font-size: 14px; }
-.slip dd { margin: 0; font-size: 24px; font-weight: 700; }
-.slip .qr { width: 200px; height: 200px; }
-.slip-url { font-size: 14px; word-break: break-all; }
-.slip ol { margin: 0; padding-left: 22px; text-align: left; }
-.actions.pick { justify-content: flex-start; margin-top: 12px; }
-.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 12px; max-height: 40vh; margin-top: 10px; padding: 8px 12px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
-.people label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
-.people input { flex: none; width: 18px; height: 18px; accent-color: var(--main); }
-.people small { margin-left: auto; color: var(--muted); }
-.field + .hint { margin-top: 12px; }
-.print-area { display: none; }
-.preview { display: grid; justify-items: center; padding: 14px; border-radius: 6px; background: var(--beige); }
-.preview iframe { width: 100%; height: 720px; border: 0; border-radius: 6px; background: #fff; }
-.preview.phone iframe { width: 390px; max-width: 100%; }
+.actions.center { justify-content: center; }
+.cals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 2px 16px; margin-top: 8px; }
+.cals label { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; }
+.cals input { flex: none; width: 20px; height: 20px; accent-color: var(--main); }
 
 /* 웹페이지 관리 */
 .site { flex-wrap: wrap; }
@@ -71,35 +52,5 @@ td .btn, button.name { white-space: nowrap; }
 .cost strong { margin-right: 10px; color: var(--ink); font-size: 28px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* 인쇄 */
-@page { margin: 10mm; }
-@media print {
-  .sheet { padding-right: 1mm; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 64mm; gap: 3mm; break-after: page; break-inside: avoid; }
-  .sheet:last-child { break-after: auto; }
-  .card { display: flex; gap: 3mm; padding: 4mm; overflow: hidden; border: 1px dashed #888; }
-  .card-text { flex: 1; min-width: 0; }
-  .card-text strong, .card-text small, .card-text b { display: block; line-height: 1.3; }
-  .card-text strong { margin-bottom: 2mm; color: var(--main); font-size: 11pt; }
-  .card-text small { color: #555; font-size: 8pt; }
-  .card-text b { font-size: 15pt; }
-  .card-text .pin-big { font-size: 17pt; }
-  .card-text p { margin-top: 2mm; font-size: 7.5pt; line-height: 1.4; }
-  .card-code { flex: none; width: 36mm; text-align: center; }
-  .card-code .qr { display: block; width: 36mm; height: 36mm; }
-  .card-code small { display: block; font-size: 6.5pt; line-height: 1.3; word-break: break-all; }
-  body:not(.printing) * { visibility: hidden; }
-  body:not(.printing) dialog[open], body:not(.printing) dialog[open] * { visibility: visible; }
-  dialog[open] { position: absolute; inset: 0; width: 100%; max-width: none; max-height: none; }
-  dialog .btn { display: none; }
-  body.printing { background: #fff; }
-  body.printing > :not(.print-area) { display: none !important; }
-  body.printing .print-area { display: block; }
-  .print-area .slip { max-width: 150mm; margin: 12mm auto 0; break-after: page; break-inside: avoid; }
-  .print-area .slip:last-child { break-after: auto; }
-  .print-area .slip .qr { width: 55mm; height: 55mm; }
-}
-
-/* 휴대폰에서는 명단의 기기 수를 빼고 관리 버튼이 보이게 합니다. 기기는 관리 창에 있습니다. */
-@media (max-width: 640px) { table:has(button.name) :is(th, td):nth-child(4) { display: none; } table:has(button.name) :is(th, td) { padding-inline: 6px; } }
 /* 휴대폰에서는 접속 기록 한 건을 두 줄로 보여 줌 */
 @media (max-width: 640px) { .log thead { display: none; } .log tbody { display: block; } .log tr { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--line); } .log td { padding: 0; border: 0; } .log td:first-child { flex: 1 0 100%; font-size: 14px; color: var(--muted); } }

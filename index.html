@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; form-action 'self'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="modulepreload" href="static/home.js">
 <link rel="modulepreload" href="static/common.js">
+<link rel="modulepreload" href="static/calendar.js">
 <link rel="modulepreload" href="static/sky.js">
 <link rel="modulepreload" href="static/config.js">
 <link rel="stylesheet" href="static/style.css">
@@ -23,7 +24,7 @@
 </head>
 <body class="page">
 <header class="top">
-  <div class="top-in"><a class="logo" href="index.html" data-page><span class="brand"><i>7</i>even – <i>11</i>even</span></a><button id="account" class="btn small" type="button">내 계정</button></div>
+  <div class="top-in"><a class="logo" href="index.html" data-page><span class="brand"><i>7</i>even – <i>11</i>even</span></a><a class="btn small manage" href="admin.html">관리</a></div>
   <nav class="menu" aria-label="주 메뉴"><a href="index.html" data-page aria-current="page">메인</a><a href="plan.html" data-page>Plan</a><a href="studio.html" data-page>이미지 제작</a></nav>
 </header>
 <section class="hero" id="sky">
@@ -32,11 +33,11 @@
   <nav id="town" class="town" aria-label="분류 바로 가기"></nav>
 </section>
 <main class="wrap">
-  <section id="notices" class="notices" hidden><h2>확인할 공지</h2><ul></ul></section>
-  <section id="next" class="next" hidden><h2>다가오는 Plan</h2><ul></ul></section>
+  <section id="notices" class="notices" hidden><h2>메모</h2><ul></ul></section>
+  <section id="next" class="next" hidden><h2><a href="plan.html">다가오는 일정</a></h2><div><ul></ul><p class="hint" role="status" hidden></p></div></section>
   <div id="groups" class="groups" hidden></div>
   <p id="empty" class="empty">불러오는 중입니다…</p>
 </main>
-<footer class="foot"><div class="foot-in"><span>7even-11even</span><a class="admin-link" href="admin.html">관리자</a></div></footer>
+<footer class="foot"><div class="foot-in"><span>7even-11even</span></div></footer>
 </body>
 </html>

@@ -1,34 +1,24 @@
 import { $, api, session } from './common.js';
 
-if (session.token) location.replace('index.html');
+const next = new URLSearchParams(location.search).get('next') === 'admin' ? 'admin.html' : 'index.html';
+if (session.token) location.replace(next);
 
-const form = $('form'), error = $('#error'), first = $('#first'), second = $('#second'), button = $('form button');
-const show = (message) => { error.textContent = message; error.hidden = !message; };
-
+const form = $('form'), error = $('#error'), button = $('form button');
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  show('');
-  const body = { name: form.elements.name.value, pin: form.pin.value, remember: form.remember.checked };
-  if (!second.hidden) {
-    if (form.newPin.value !== form.again.value) return show('새 PIN이 서로 다릅니다.');
-    body.newPin = form.newPin.value;
-  }
+  error.hidden = true;
   button.disabled = true;
   button.textContent = '확인하는 중…';
   try {
-    const res = await api('/api/login', body);
-    if (res.needNewPin) {
-      first.hidden = true;
-      second.hidden = false;
-      form.newPin.required = form.again.required = true;
-      form.newPin.focus();
-    } else {
-      session.save(res.token, form.remember.checked);
-      if (res.home) session.saveHome(res.home);
-      location.replace('index.html');
-    }
-  } catch (err) { show(err.message); } finally {
+    const res = await api('login', { password: form.password.value, remember: form.remember.checked });
+    session.save(res.token, form.remember.checked);
+    session.put('home', res.home);
+    location.replace(next);
+  } catch (err) {
+    // 예전 서버는 성명과 PIN을 달라고 답합니다
+    error.textContent = /PIN을 입력/.test(err.message) ? '구글 서버 코드가 예전 것입니다. 새 Code.gs를 붙여 넣고 새 버전으로 배포해 주세요.' : err.message;
+    error.hidden = false;
     button.disabled = false;
-    button.textContent = second.hidden ? '들어가기' : '등록하고 시작하기';
+    button.textContent = '들어가기';
   }
 });

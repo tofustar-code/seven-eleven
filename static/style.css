@@ -45,7 +45,8 @@ button { cursor: pointer; }
 .logo { flex: none; text-decoration: none; }
 .brand { font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 700; white-space: nowrap; }
 .brand i { color: var(--main); font-size: 1.2em; }
-#account, .top-in nav { margin-left: auto; }
+.manage, .top-in nav { margin-left: auto; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .menu .install { margin: 0 0 7px auto; border-color: var(--main); color: var(--main); }
 .menu { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .menu a { padding: 6px 0 9px; border-bottom: 3px solid transparent; font-weight: 500; text-decoration: none; }
@@ -84,7 +85,7 @@ button { cursor: pointer; }
 .house:hover b { color: var(--main); text-decoration: underline; text-underline-offset: 4px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .house:hover { translate: 0 -5px; } }
 
-/* 메인: 공지와 다가오는 Plan */
+/* 메인: 메모와 다가오는 일정 */
 .notices, .next { display: grid; grid-template-columns: 124px 1fr; gap: 0 12px; align-items: baseline; margin-bottom: 12px; padding: 12px 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); font-size: 15px; }
 .notices { border-color: var(--beige); background: var(--beige); }
 .notices h2, .next h2 { font-size: 16px; }
@@ -117,21 +118,39 @@ button { cursor: pointer; }
 .tone0 { --tone: #a5533a; } .tone1 { --tone: #47695a; } .tone2 { --tone: #b0822f; } .tone3 { --tone: #4f6b86; }
 .tone4 { --tone: #7d5470; } .tone5 { --tone: #76783f; } .tone6 { --tone: #7a5b45; }
 
-/* Plan */
-.step { margin: 32px 0 0; padding-bottom: 8px; font-size: 24px; }
-.plan { position: relative; display: grid; grid-template-columns: 210px 1fr; gap: 4px 48px; padding: 20px 0; }
-.plan::before, .plan::after { content: ""; position: absolute; left: 233px; }
-.plan::before { top: 0; bottom: 0; border-left: 2px solid var(--line); }
-.plan::after { top: 28px; width: 14px; height: 14px; margin-left: -6px; border: 3px solid var(--main); border-radius: 50%; background: var(--cream); }
-.plan.now::after { background: var(--main); box-shadow: 0 0 0 6px color-mix(in srgb, var(--main) 18%, transparent); }
-.plan.past::after { border-color: var(--edge); }
-.plan time { padding-top: 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.plan h3 { font-size: 20px; }
-.plan p { margin-top: 4px; white-space: pre-line; }
-.plan a { display: inline-block; margin-top: 6px; color: var(--main); font-weight: 600; }
-.plan.now time { color: var(--main); font-weight: 700; }
-.plan.past { color: var(--muted); }
-.plan.past h3 { font-size: 17px; }
+/* 일정 */
+.dot { flex: none; width: 10px; height: 10px; border: 1px solid #0003; border-radius: 50%; background: var(--dot, var(--main)); }
+.next h2 a { text-decoration: none; } .next h2 a:hover { text-decoration: underline; }
+.next .dot { align-self: center; margin-right: -4px; }
+.cal-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.cal-move, .cal-tools { display: flex; gap: 6px; } .cal-tools { margin-left: auto; }
+.cal-head .btn { min-height: 40px; min-width: 40px; }
+.cal-head + .hint { margin-top: 10px; }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 16px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--card); }
+.month > b { padding: 8px 0; background: var(--beige); text-align: center; font-size: 14px; font-weight: 600; }
+.month > b:first-child, .day:nth-child(7n + 1) .num { color: var(--danger); }
+.day { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 104px; padding: 6px; border: 0; border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-radius: 0; background: none; text-align: left; font-size: 13px; line-height: 1.4; }
+.day:nth-child(7n) { border-right: 0; }
+.day:hover { background: var(--cream); }
+.day:focus-visible { outline-offset: -3px; }
+.day.other { background: var(--cream); } .day.other .num { color: var(--muted); font-weight: 400; }
+.num { font-weight: 600; }
+.day.today .num { width: 26px; height: 26px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--main); color: #fff !important; text-align: center; line-height: 26px; }
+.day[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--sage); }
+.chip { display: flex; gap: 4px; align-items: center; min-width: 0; }
+.chip .dot { width: 8px; height: 8px; }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more { color: var(--muted); }
+.step { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 30px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.step h2 { font-size: 22px; } .step .btn { margin-left: auto; }
+.step + .hint { padding: 12px 0; }
+.event { display: grid; grid-template-columns: 10px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--beige); }
+.event .dot { margin-top: 8px; }
+.event h3 { font: 600 17px/1.5 inherit; font-family: inherit; }
+.event .when { color: var(--main-dark); font-variant-numeric: tabular-nums; }
+.event .memo { margin-top: 2px; white-space: pre-line; }
+.event a { display: inline-block; margin-top: 4px; color: var(--main); font-weight: 600; }
+.event small { display: block; color: var(--muted); }
 
 /* 이미지 제작 */
 .studio section { margin-top: 36px; }
@@ -166,8 +185,6 @@ button { cursor: pointer; }
 .gate-box .brand { display: block; font-size: clamp(25px, 9vw, 34px); line-height: 1.3; text-align: center; }
 .gate-box .school { margin-bottom: 20px; text-align: center; color: var(--muted); font-size: 14px; }
 .gate-box .btn { width: 100%; min-height: 48px; margin-top: 20px; }
-.gate .admin-link { position: absolute; right: 16px; bottom: 10px; color: var(--muted); font-size: 13px; }
-.pin { letter-spacing: .4em; }
 
 /* 대화 상자와 알림 */
 dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); }
@@ -196,7 +213,10 @@ dialog h2 { font-size: 21px; }
   .link { gap: 4px 7px; padding: 6px 9px; font-size: 14px; }
   .link:has(.tag) { flex-wrap: wrap; }
   .tag { margin-left: 0; }
-  .plan { grid-template-columns: 1fr; padding: 14px 0 14px 28px; }
-  .plan::before, .plan::after { left: 6px; }
-  .plan::after { top: 20px; }
+  .day { min-height: 62px; padding: 4px 2px; align-items: center; }
+  .day .chip span, .day .more { display: none; }
+  .day { flex-flow: row wrap; align-content: flex-start; justify-content: center; gap: 4px; }
+  .day .num { flex: 0 0 26px; margin-inline: calc(50% - 13px); text-align: center; line-height: 26px; }
+  .day.today .num { margin-block: 0; margin-left: calc(50% - 13px); }
+  .cal-tools { margin-left: 0; }
 }

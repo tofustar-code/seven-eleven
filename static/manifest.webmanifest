@@ -1,7 +1,7 @@
 {
   "name": "7even-11even",
   "short_name": "7even-11even",
-  "description": "7even-11even 링크와 Plan, 이미지 제작",
+  "description": "7even-11even 링크와 구글 캘린더 일정, 이미지 제작",
   "lang": "ko",
   "start_url": "../index.html",
   "scope": "../",

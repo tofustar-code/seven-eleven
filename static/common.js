@@ -51,23 +51,24 @@ document.head.append(el('link', { rel: 'stylesheet', href: 'https://fonts.google
 
 // ---------- 로그인 정보 ----------
 // 같은 github.io 주소를 쓰는 다른 사이트(더불어숲 등)와 섞이지 않도록 이름을 따로 씁니다.
-// 자동 접속을 고르면 이 기기에, 아니면 창을 닫을 때까지만 보관합니다.
-const KEY = 'seveneleven-token', HOME = 'seveneleven-home', ADMIN = 'seveneleven-admin';
+// 자동 접속을 고르면 이 기기에, 아니면 창을 닫을 때까지만 보관합니다. 화면을 바로 보여 주려고 마지막 내용도 같은 곳에 둡니다.
+const KEY = 'seveneleven-me', KEPT = ['seveneleven-home', 'seveneleven-calendar'], OLD = ['seveneleven-token', 'seveneleven-admin'];
+const box = (kind) => { try { return window[kind]; } catch { return null; } }; // 저장소가 막힌 브라우저
+const local = box('localStorage'), tabOnly = box('sessionStorage');
 export const session = {
-  get token() { return sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || ''; },
-  save(token, keep) { this.clear(); (keep ? localStorage : sessionStorage).setItem(KEY, token); },
-  clear() { for (const s of [localStorage, sessionStorage]) { s.removeItem(KEY); s.removeItem(HOME); } },
-  // 화면을 바로 보여 주려고 마지막 내용을 보관합니다. 로그인 정보와 같은 곳에 두므로, 자동 접속이 아니면 창을 닫을 때 사라집니다.
-  get store() { return sessionStorage.getItem(KEY) ? sessionStorage : localStorage; },
-  get lastHome() { try { const v = JSON.parse(this.store.getItem(HOME)); return v?.data ? v : null; } catch { return null; } },
-  saveHome(data) { try { if (this.token) this.store.setItem(HOME, JSON.stringify({ at: Date.now(), data })); } catch { /* 저장 공간이 부족하면 건너뜁니다 */ } },
+  get token() { return tabOnly?.getItem(KEY) || local?.getItem(KEY) || ''; },
+  save(token, keep) {
+    this.clear();
+    try { (keep ? local : tabOnly).setItem(KEY, token); } catch { throw new Error('이 브라우저가 저장을 막고 있어 로그인할 수 없습니다. 쿠키와 사이트 데이터를 허용하거나 다른 브라우저로 열어 주세요.'); }
+  },
+  clear() { for (const s of [local, tabOnly]) for (const k of [KEY, ...KEPT, ...OLD]) s?.removeItem(k); },
+  get store() { return tabOnly?.getItem(KEY) ? tabOnly : local; },
+  get(name) { try { const v = JSON.parse(this.store.getItem(`seveneleven-${name}`)); return v?.data ? v : null; } catch { return null; } },
+  put(name, data) { try { if (this.token) this.store.setItem(`seveneleven-${name}`, JSON.stringify({ at: Date.now(), data })); } catch { /* 저장 공간이 부족하면 건너뜁니다 */ } },
 };
-export const admin = {
-  get token() { return sessionStorage.getItem(ADMIN) || ''; },
-  set token(v) { if (v) sessionStorage.setItem(ADMIN, v); else sessionStorage.removeItem(ADMIN); },
-};
-export const preview = new URLSearchParams(location.search).get('preview') === '1';
+// 로그인이 풀리면 어느 화면에서든 로그인 화면으로 갑니다.
 const onAdminPage = /\/admin(\.html)?$/.test(location.pathname);
+export function leave() { session.clear(); location.replace(`login.html${onAdminPage ? '?next=admin' : ''}`); return new Promise(() => {}); }
 
 function deviceName() {
   const ua = navigator.userAgent;
@@ -77,23 +78,24 @@ function deviceName() {
 }
 
 // ---------- 서버 요청 ----------
-const READS = new Set(['home', 'admin/state', 'admin/users', 'admin/logs', 'admin/claude']);
+const READS = new Set(['home', 'calendar', 'calendars', 'state', 'devices', 'claude']);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function api(path, body = {}) {
+export async function api(action, body = {}) {
   if (!SERVER) throw Object.assign(new Error('아직 설정이 끝나지 않았습니다. config.js에 구글 웹 앱 주소를 넣어 주세요.'), { status: 503 });
-  const action = path.replace('/api/', ''), useAdmin = preview || onAdminPage;
-  const payload = JSON.stringify({ action, body: { ...body, ...(preview ? { preview: true } : {}), ...(/login$/.test(action) ? { device: deviceName() } : {}) }, ...(useAdmin ? { admin: admin.token } : { token: session.token }) });
+  const read = READS.has(action);
+  const payload = JSON.stringify({ action, body: { ...body, ...(action === 'login' ? { device: deviceName() } : {}) }, token: session.token });
   // 구글 서버가 잠깐 바쁠 때를 대비해, 내용을 바꾸지 않는 요청만 다시 시도합니다.
-  for (let left = READS.has(action) ? 2 : 0; ; left--) {
+  for (let left = read ? 2 : 0; ; left--) {
     let data;
     try {
-      const res = await fetch(SERVER, { method: 'POST', body: payload, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(READS.has(action) ? 60000 : 330000) });
+      const res = await fetch(SERVER, { method: 'POST', body: payload, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(read ? 45000 : 120000) });
       data = await res.json();
     } catch {
       if (left > 0) { await wait(600 + Math.random() * 1200); continue; }
-      throw Object.assign(new Error(READS.has(action) ? '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.' : '처리 결과를 확인하지 못했습니다. 화면을 새로 고쳐 확인해 주세요.'), { status: 0 });
+      throw Object.assign(new Error(read ? '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.' : '처리 결과를 확인하지 못했습니다. 화면을 새로 고쳐 확인해 주세요.'), { status: 0 });
     }
-    if (data.error) throw Object.assign(new Error(data.error), { status: data.status });
+    if (data.error && data.status === 500 && left > 0) { await wait(600 + Math.random() * 1200); continue; }
+    if (data.error && data.status) throw Object.assign(new Error(data.error), { status: data.status });
     return data;
   }
 }
@@ -125,68 +127,35 @@ if (!onAdminPage) {
   window.addEventListener('appinstalled', () => { $('.install')?.remove(); toast('앱을 설치했습니다. 홈 화면에서 열 수 있습니다.'); });
 }
 
-// 메인과 Plan 화면의 '내 계정'
-export function setupAccount(me) {
-  const button = $('#account');
-  button.textContent = me.name;
-  if (preview) { button.disabled = true; $('.admin-link').hidden = true; for (const a of document.querySelectorAll('a[data-page]')) a.href += '?preview=1'; return; }
-  button.onclick = () => {
-    const error = el('p', { class: 'error', role: 'alert', hidden: true }), submit = el('button', { class: 'btn main' }, 'PIN 바꾸기');
-    const pin = (label, name, auto) => el('label', { class: 'field' }, el('span', {}, label), el('input', { name, class: 'pin', type: 'password', inputmode: 'numeric', maxlength: 6, pattern: '\\d{6}', required: true, autocomplete: auto }));
-    const form = el('form', {
-      onsubmit: async (e) => {
-        e.preventDefault();
-        const f = new FormData(form);
-        error.hidden = true;
-        submit.disabled = true;
-        try {
-          if (f.get('newPin') !== f.get('again')) throw new Error('새 PIN이 서로 다릅니다.');
-          await api('/api/pin', { pin: f.get('pin'), newPin: f.get('newPin') });
-          d.close();
-          toast('PIN을 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다.');
-        } catch (err) { error.textContent = err.message; error.hidden = false; } finally { submit.disabled = false; }
-      },
-    },
-    el('p', { class: 'hint' }, 'PIN을 바꾸면 다른 기기의 자동 접속이 모두 해제됩니다.'),
-    pin('현재 PIN', 'pin', 'current-password'), pin('새 PIN', 'newPin', 'new-password'), pin('새 PIN 다시 입력', 'again', 'new-password'), error,
-    el('div', { class: 'actions' },
-      el('button', { type: 'button', class: 'btn danger left', onclick: async () => { try { await api('/api/logout'); session.clear(); location.href = 'login.html'; } catch (err) { toast(err.message); } } }, '이 기기에서 로그아웃'),
-      el('button', { type: 'button', class: 'btn', onclick: () => d.close() }, '닫기'), submit));
-    const d = dialog(`${me.name} 님`, form);
-  };
+// 이 화면을 10분 넘게 두었다가 돌아오면 새 내용을 받습니다.
+export function onReturn(fn) {
+  let left = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) left = Date.now();
+    else if (left && Date.now() - left > 600000 && !$('dialog[open]')) { left = 0; fn(); }
+  });
 }
+export const reloaded = () => performance.getEntriesByType('navigation')[0]?.type === 'reload';
 
-async function loadView(path) {
-  const leave = () => { if (preview) admin.token = ''; else session.clear(); location.replace(preview ? 'admin.html' : 'login.html'); return new Promise(() => {}); };
-  if (!(preview ? admin.token : session.token)) return leave();
-  try { return await api(path); } catch (e) {
-    if (e.status === 401) return leave();
-    throw e;
-  }
-}
-
-// 메인과 Plan은 같은 내용을 씁니다. 지난번 내용을 먼저 보여 주고, 새 내용이 있으면 바꿉니다.
+// 메인, Plan, 이미지 제작은 같은 내용을 씁니다. 지난번 내용을 먼저 보여 주고, 새 내용이 있으면 바꿉니다.
 // 받은 지 1분이 안 됐으면 서버에 다시 묻지 않습니다. 새로 고침을 누르면 언제나 새로 받습니다.
-const FRESH_MS = 60000;
 export async function showHome(show, again) {
-  if (!again && !preview) { // 화면을 10분 넘게 두었다가 돌아오면 새 내용을 받습니다
-    let left = 0;
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) left = Date.now();
-      else if (left && Date.now() - left > 600000 && !$('dialog[open]')) { left = 0; showHome(show, true); }
-    });
-  }
-  const last = preview ? null : session.lastHome;
+  if (!session.token) return leave();
+  if (!again) onReturn(() => showHome(show, true));
+  const last = session.get('home');
   if (last && !again) {
     show(last.data);
-    const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-    if (!reloaded && Math.abs(Date.now() - last.at) < FRESH_MS) return;
+    if (!reloaded() && Math.abs(Date.now() - last.at) < 60000) return;
   }
+  const empty = $('#empty');
   try {
-    const data = await loadView('/api/home');
+    const data = await api('home');
     if (again || JSON.stringify(data) !== JSON.stringify(last?.data)) show(data);
-    if (!preview) session.saveHome(data);
+    session.put('home', data);
   } catch (e) {
-    if (!last) { $('#empty').textContent = e.message; $('#empty').hidden = false; } else toast('서버에 연결하지 못해 지난번 내용을 보여 드립니다.');
+    if (e.status === 401) return leave();
+    if (last || !empty) return toast('서버에 연결하지 못해 지난번 내용을 보여 드립니다.');
+    empty.replaceChildren(e.message, el('br'), el('button', { type: 'button', class: 'btn', onclick: () => { empty.textContent = '불러오는 중입니다…'; showHome(show, true); } }, '다시 시도'));
+    empty.hidden = false;
   }
 }
