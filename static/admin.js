@@ -41,10 +41,16 @@ function showLogin(message = '') {
 }
 
 // ---------- 틀 ----------
-const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['Plan', plansTab], users: ['회원', usersTab], logs: ['접속 기록', logsTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab] };
+const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['Plan', plansTab], studio: ['이미지 제작', studioTab], users: ['회원', usersTab], logs: ['접속 기록', logsTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab] };
+// 저장하지 못한 채 로그아웃되면 이 창에 잠시 두었다가, 다시 로그인하면 이어서 저장합니다.
+const LEFT = 'seveneleven-unsaved';
 async function start(given) {
   state = given || await call('/api/admin/state');
   dirty = state.changed;
+  let left = null;
+  try { left = JSON.parse(sessionStorage.getItem(LEFT)); } catch { /* 없음 */ }
+  sessionStorage.removeItem(LEFT);
+  if (left && left.rev === state.rev) { state.content = left.content; setTimeout(() => { save(); toast('로그아웃되기 전에 바꾼 내용을 이어서 저장했습니다.'); }); }
   document.body.className = '';
   app.replaceChildren(
     el('header', { class: 'top' }, el('div', { class: 'top-in' },
@@ -67,9 +73,20 @@ function save() {
   dirty = true;
   const content = structuredClone(state.content);
   saving = saving.then(async () => {
-    try { state.rev = (await call('/api/admin/draft', { content, rev: state.rev })).rev; } catch (e) {
+    if (!state) { // 앞의 저장에서 로그아웃됐으면 더 나중 내용으로 바꿔 둡니다
+      try { const left = JSON.parse(sessionStorage.getItem(LEFT)); if (left) sessionStorage.setItem(LEFT, JSON.stringify({ rev: left.rev, content })); } catch { /* 저장 공간 부족 */ }
+      return;
+    }
+    const rev = state.rev;
+    try { state.rev = (await call('/api/admin/draft', { content, rev })).rev; } catch (e) {
+      if (e.status === 401) { try { sessionStorage.setItem(LEFT, JSON.stringify({ rev, content })); } catch { /* 저장 공간 부족 */ } return; }
+      if (!e.status || e.status >= 500) try { // 연결이 끊겼으면 저장됐는지 확인하고, 안 됐으면 한 번 더 저장합니다
+        const now = (await call('/api/admin/state')).rev;
+        if (now === rev + 1) { state.rev = now; return; }
+        if (now === rev) { state.rev = (await call('/api/admin/draft', { content, rev })).rev; return; }
+      } catch { /* 아래에서 안내 */ }
       toast(e.message);
-      if (e.status !== 401) await start();
+      await start().catch(() => toast('저장하지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'));
     }
   });
   redraw();
@@ -88,7 +105,7 @@ function publishButton() {
 }
 const openPreview = attempt(async () => {
   await saving;
-  const box = el('div', { class: 'preview' }, el('iframe', { src: tab === 'plans' ? 'plan.html?preview=1' : 'index.html?preview=1', title: '미리보기' }));
+  const box = el('div', { class: 'preview' }, el('iframe', { src: `${{ plans: 'plan', studio: 'studio' }[tab] || 'index'}.html?preview=1`, title: '미리보기' }));
   const d = dialog('미리보기', el('div', {}, box, el('div', { class: 'actions' },
     button('PC', () => box.classList.remove('phone')), button('휴대전화', () => box.classList.add('phone')), button('닫기', () => d.close(), 'main'))));
   d.style.width = 'min(1200px, calc(100vw - 32px))';
@@ -278,6 +295,38 @@ function plansTab() {
       el('small', {}, `${period(p)} · ${step(p)}${p.hidden ? ' · 숨김' : ''}`)))) : el('p', { class: 'hint' }, '등록된 Plan이 없습니다.')));
 }
 
+// ---------- 이미지 제작 ----------
+// 고친 적이 없으면 처음부터 들어 있던 그림 방식을 보여 주고, 처음 고칠 때 전체를 작업본에 옮겨 담습니다.
+let basic = [];
+const styles = () => (state.content.prompts?.length ? state.content.prompts : (state.content.prompts = structuredClone(basic)));
+function editStyle(id) {
+  const p = (state.content.prompts?.length ? state.content.prompts : basic).find((x) => x.id === id);
+  editor(p ? '그림 방식 수정' : '그림 방식 추가', [
+    field('이름', 'name', p?.name, { required: true, maxlength: 30 }), field('짧은 설명', 'hint', p?.hint, { maxlength: 60 }),
+    el('label', { class: 'field' }, el('span', {}, '명령문'), el('textarea', { name: 'text', rows: 14, maxlength: 6000, required: true, value: p?.text || '' }), el('small', {}, '그림 비율과 추가 요청은 회원이 고른 대로 뒤에 붙습니다.')),
+    tick('회원 화면에서 숨기기', 'hidden', p?.hidden),
+  ], (f) => {
+    const next = { id: p?.id || newId(), name: f.name.trim(), hint: f.hint.trim(), text: f.text.trim(), hidden: !!f.hidden };
+    if (!next.name || !next.text) throw new Error('이름과 명령문을 입력해 주세요.');
+    const arr = styles(), i = arr.findIndex((x) => x.id === next.id);
+    if (i < 0) arr.push(next); else arr[i] = next;
+    save();
+  }, p && (() => { const arr = styles(); if (arr.length < 2) return toast('그림 방식은 하나 이상 있어야 합니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
+}
+async function studioTab() {
+  if (!(state.version >= 2)) return $('#view').replaceChildren(el('p', { class: 'empty' }, '구글 서버 코드가 예전 것입니다. 새 Code.gs를 붙여 넣고 새 버전으로 배포하면 쓸 수 있습니다.'));
+  if (!basic.length) basic = (await import('./prompts.js')).PROMPTS;
+  if (tab !== 'studio') return;
+  const own = Boolean(state.content.prompts?.length), arr = own ? state.content.prompts : basic;
+  const shift = (i, step) => { if (arr[i + step]) move(styles(), i, step); };
+  $('#view').replaceChildren(bar(), el('section', { class: 'panel' },
+    el('div', { class: 'panel-head' }, el('h2', {}, '그림 방식과 명령문'), button('그림 방식 추가', () => editStyle(), 'small'),
+      own && button('처음 상태로', () => { if (confirm('고친 그림 방식을 모두 버리고 처음 상태로 되돌릴까요? 게시하기 전까지 회원 화면은 그대로입니다.')) { state.content.prompts = []; save(); } }, 'small danger')),
+    el('p', { class: 'hint' }, '이미지 제작 화면에 이 순서대로 나옵니다. Plan 포스터는 등록된 Plan이 있으면 맨 뒤에 자동으로 붙습니다.'),
+    arr.map((p, i) => el('div', { class: `row ${p.hidden ? 'off' : ''}` }, el('button', { type: 'button', class: 'open', onclick: () => editStyle(p.id) }, p.name, el('small', {}, [p.hint, p.hidden && '숨김'].filter(Boolean).join(' · '))),
+      el('button', { type: 'button', class: 'icon', 'aria-label': `${p.name} 위로`, onclick: () => shift(i, -1) }, '▲'), el('button', { type: 'button', class: 'icon', 'aria-label': `${p.name} 아래로`, onclick: () => shift(i, 1) }, '▼')))));
+}
+
 // ---------- 회원 ----------
 // 임시 PIN은 서버에 암호값으로만 남으므로, 방금 발급한 것만 이 창이 열려 있는 동안 기억합니다.
 const fresh = new Map();
@@ -460,7 +509,7 @@ async function logsTab() {
   const { logs } = await call('/api/admin/logs');
   if (tab !== 'logs') return;
   $('#view').replaceChildren(el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '접속 기록')), el('p', { class: 'hint' }, '최근 300건을 보여 줍니다. 90일이 지난 기록은 자동으로 지워집니다.'),
-    el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['일시', '내용', '성명', '상세'].map((h) => el('th', {}, h)))),
+    el('div', { class: 'scroll' }, el('table', { class: 'log' }, el('thead', {}, el('tr', {}, ['일시', '내용', '성명', '상세'].map((h) => el('th', {}, h)))),
       el('tbody', {}, logs.map((l) => el('tr', {}, el('td', {}, when(l.at)), el('td', { class: `status ${/실패/.test(l.kind) ? 'bad' : ''}` }, l.kind), el('td', {}, l.who), el('td', {}, l.detail))))))));
 }
 
@@ -568,7 +617,7 @@ function backupTab() {
       const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(state.content, null, 2)], { type: 'application/json' })), download: `7even-11even-백업-${state.today}.json` });
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }), button('불러오기', () => file.click()), file), el('p', { class: 'hint' }, '공지, 링크, Plan이 담깁니다. 회원 명단은 들어가지 않습니다.')),
+    }), button('불러오기', () => file.click()), file), el('p', { class: 'hint' }, '공지, 링크, Plan, 그림 방식이 담깁니다. 회원 명단은 들어가지 않습니다.')),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '이전에 게시한 내용')),
       state.versions.length ? state.versions.map((v, i) => el('div', { class: 'row' }, el('span', { class: 'open' }, when(v.at), el('small', {}, i === 0 ? `${v.note} · 현재 화면` : v.note)),
         i > 0 && button('이 상태로 되돌리기', attempt(async () => { if (!confirm('회원 화면을 이 상태로 바로 되돌릴까요? 게시하지 않은 변경 내용은 사라집니다.')) return; await saving; await start((await call('/api/admin/revert', { id: v.id })).state); toast('되돌렸습니다.'); }), 'small'))) : el('p', { class: 'hint' }, '아직 게시한 내용이 없습니다.')));

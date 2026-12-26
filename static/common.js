@@ -1,6 +1,9 @@
 // 모든 화면이 함께 쓰는 기능
 import { SERVER } from './config.js';
 
+// 조금 오래된 브라우저(2022년 이전)에는 없는 기능을 채웁니다.
+AbortSignal.timeout ??= (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 // 다른 사이트가 이 화면을 몰래 끼워 넣어 클릭을 유도하지 못하게 합니다.
@@ -98,14 +101,14 @@ export async function api(path, body = {}) {
 let toastTimer;
 export function toast(message) {
   $('.toast')?.remove();
-  document.body.append(el('div', { class: 'toast', role: 'status' }, message));
+  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(el('div', { class: 'toast', role: 'status' }, message)); // 열린 창이 있으면 그 위에 보이게 합니다
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('.toast')?.remove(), 4000);
 }
 
 export function dialog(title, content, { wide, onclose } = {}) {
   const d = el('dialog', { class: wide ? 'wide' : null }, el('h2', {}, title), content);
-  d.addEventListener('close', () => { d.remove(); onclose?.(); });
+  d.addEventListener('close', () => { const t = d.querySelector('.toast'); if (t) document.body.append(t); d.remove(); onclose?.(); });
   document.body.append(d);
   d.showModal();
   return d;
@@ -165,16 +168,23 @@ async function loadView(path) {
 // 메인과 Plan은 같은 내용을 씁니다. 지난번 내용을 먼저 보여 주고, 새 내용이 있으면 바꿉니다.
 // 받은 지 1분이 안 됐으면 서버에 다시 묻지 않습니다. 새로 고침을 누르면 언제나 새로 받습니다.
 const FRESH_MS = 60000;
-export async function showHome(show) {
+export async function showHome(show, again) {
+  if (!again && !preview) { // 화면을 10분 넘게 두었다가 돌아오면 새 내용을 받습니다
+    let left = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) left = Date.now();
+      else if (left && Date.now() - left > 600000 && !$('dialog[open]')) { left = 0; showHome(show, true); }
+    });
+  }
   const last = preview ? null : session.lastHome;
-  if (last) {
+  if (last && !again) {
     show(last.data);
     const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
     if (!reloaded && Math.abs(Date.now() - last.at) < FRESH_MS) return;
   }
   try {
     const data = await loadView('/api/home');
-    if (JSON.stringify(data) !== JSON.stringify(last?.data)) show(data);
+    if (again || JSON.stringify(data) !== JSON.stringify(last?.data)) show(data);
     if (!preview) session.saveHome(data);
   } catch (e) {
     if (!last) { $('#empty').textContent = e.message; $('#empty').hidden = false; } else toast('서버에 연결하지 못해 지난번 내용을 보여 드립니다.');

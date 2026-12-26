@@ -14,7 +14,7 @@ dialog.wide { width: min(720px, calc(100vw - 32px)); }
 .panel { margin-bottom: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
 .panel-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .panel-head h2, .panel-head h3 { margin-right: auto; font-size: 17px; }
-.edit-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.edit-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
 .edit-groups .panel { margin: 0; }
 .row { display: flex; align-items: center; gap: 6px; min-height: 48px; margin-top: 6px; padding: 4px 6px 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .row[draggable=true] { cursor: grab; }
@@ -31,6 +31,8 @@ dialog.wide { width: min(720px, calc(100vw - 32px)); }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 th { font-size: 14px; color: var(--muted); white-space: nowrap; }
+td { word-break: keep-all; overflow-wrap: break-word; }
+td .btn, button.name { white-space: nowrap; }
 .status { white-space: nowrap; font-weight: 600; }
 .status.warn { color: var(--accent); }
 .status.bad { color: var(--danger); }
@@ -96,3 +98,8 @@ th { font-size: 14px; color: var(--muted); white-space: nowrap; }
   .print-area .slip:last-child { break-after: auto; }
   .print-area .slip .qr { width: 55mm; height: 55mm; }
 }
+
+/* 휴대폰에서는 명단의 기기 수를 빼고 관리 버튼이 보이게 합니다. 기기는 관리 창에 있습니다. */
+@media (max-width: 640px) { table:has(button.name) :is(th, td):nth-child(4) { display: none; } table:has(button.name) :is(th, td) { padding-inline: 6px; } }
+/* 휴대폰에서는 접속 기록 한 건을 두 줄로 보여 줌 */
+@media (max-width: 640px) { .log thead { display: none; } .log tbody { display: block; } .log tr { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--line); } .log td { padding: 0; border: 0; } .log td:first-child { flex: 1 0 100%; font-size: 14px; color: var(--muted); } }

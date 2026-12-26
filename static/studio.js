@@ -1,13 +1,13 @@
 // 이미지 제작: 사진과 그림 방식을 고르면 명령문을 만들어 ChatGPT나 제미나이로 넘깁니다.
 // 고른 사진은 이 화면 안에서만 쓰고 서버로 보내지 않습니다.
 import { $, el, period, setupAccount, showHome, toast } from './common.js';
-import { PROMPTS } from './prompts.js';
+import { PROMPTS } from './prompts.js'; // 관리자 화면에서 고친 것이 없을 때 쓰는 기본 그림 방식
 
 const SITES = [['ChatGPT', 'https://chatgpt.com/'], ['제미나이', 'https://gemini.google.com/app']];
 const RATIOS = ['기본', '3:4', '4:5', '9:16', '1:1'];
 const POSTER = { id: 'poster', name: 'Plan 포스터', hint: '등록된 Plan을 담은 포스터' };
 const picked = { photo: null, style: null, ratio: RATIOS[0], extra: '', planId: '', open: false };
-let plans = [];
+let plans = [], styles = PROMPTS;
 
 const btn = (label, onclick, cls = '', props = {}) => el('button', { type: 'button', class: `btn ${cls}`, onclick, ...props }, label);
 const plan = () => plans.find((p) => p.id === picked.planId) || plans[0];
@@ -46,7 +46,7 @@ function choosePhoto(file) {
 // ---------- 2. 그림 방식 ----------
 function styleStep() {
   return el('section', {}, el('h2', {}, '2. 그림 방식 고르기'),
-    el('div', { class: 'styles', role: 'group', 'aria-label': '그림 방식' }, [...PROMPTS, ...(plans.length ? [POSTER] : [])].map((s) =>
+    el('div', { class: 'styles', role: 'group', 'aria-label': '그림 방식' }, [...styles, ...(plans.length ? [POSTER] : [])].map((s) =>
       el('button', { type: 'button', class: 'style', id: `style-${s.id}`, 'aria-pressed': String(s === picked.style), onclick: () => { picked.style = s; draw(); } },
         el('strong', {}, s.name), el('span', {}, s.hint)))));
 }
@@ -126,7 +126,8 @@ async function sharePhoto(copy) {
 showHome((data) => {
   setupAccount(data.me);
   plans = data.plans;
-  if (picked.style === POSTER && !plans.length) picked.style = null;
+  styles = data.prompts?.length ? data.prompts : PROMPTS;
+  picked.style = picked.style === POSTER ? (plans.length ? POSTER : null) : styles.find((s) => s.id === picked.style?.id) || null;
   $('#empty').hidden = true;
   $('#studio').hidden = false;
   draw();
