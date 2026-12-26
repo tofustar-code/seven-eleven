@@ -1,4 +1,7 @@
 import { $, el, lastDay, nest, period, setupAccount, showHome } from './common.js';
+import { sky } from './sky.js';
+
+sky($('#sky'), $('#clock'));
 
 // 구글 문서와 그 밖의 사이트를 다른 그림으로 구분합니다.
 const SVG = 'http://www.w3.org/2000/svg';
@@ -24,9 +27,11 @@ function draw(query) {
   const first = groups[0]?.id === FAV ? 1 : 0, n = groups.length, rest = (n - first) % 3;
   const shape = (g, i) => (i < first ? 'full' : rest === 1 && i === n - 1 ? 'full' : rest === 2 && i >= n - 2 ? 'half' : g.links.length > 6 ? 'many' : '');
   const link = (l) => el('a', { class: 'link', href: l.url, ...external }, icon(l.url), el('span', {}, l.label), isNew(l.updated) && el('span', { class: 'tag' }, '새로 바뀜'));
-  $('#groups').replaceChildren(...groups.map((g, i) => el('section', { class: `group tone${g.tone} ${shape(g, i)}` },
+  $('#groups').replaceChildren(...groups.map((g, i) => el('section', { id: `g${i}`, class: `group tone${g.tone} ${shape(g, i)}` },
     el('h2', {}, g.name),
     el('div', { class: 'links' }, nest(g.links).map((l) => (l.subs.length ? el('div', { class: 'bundle' }, link(l), el('div', { class: 'subs', role: 'group', 'aria-label': `${l.label} 하위 페이지` }, l.subs.map(link))) : link(l)))))));
+  // 분류마다 집 한 채. 창문은 링크 수만큼 납니다.
+  if (!q) $('#town').replaceChildren(...groups.map((g, i) => el('a', { href: `#g${i}`, class: `house tone${g.tone} roof${i % 3}`, onclick: (e) => { e.preventDefault(); $(`#g${i}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }, el('span', { class: 'wall', 'aria-hidden': 'true' }, Array.from({ length: Math.min(12, Math.max(3, g.links.length)) }, () => el('i'))), el('b', {}, g.id === FAV ? '즐겨찾기' : g.name))));
   $('#groups').hidden = !groups.length;
   $('#empty').hidden = groups.length > 0;
   $('#empty').textContent = q ? `"${query.trim()}"에 맞는 링크가 없습니다.` : '아직 등록된 링크가 없습니다.';

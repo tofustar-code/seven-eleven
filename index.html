@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="modulepreload" href="static/home.js">
 <link rel="modulepreload" href="static/common.js">
+<link rel="modulepreload" href="static/sky.js">
 <link rel="modulepreload" href="static/config.js">
 <link rel="stylesheet" href="static/style.css">
 <script defer src="static/inapp.js"></script>
@@ -25,10 +26,11 @@
   <div class="top-in"><a class="logo" href="index.html" data-page><span class="brand"><i>7</i>even – <i>11</i>even</span></a><button id="account" class="btn small" type="button">내 계정</button></div>
   <nav class="menu" aria-label="주 메뉴"><a href="index.html" data-page aria-current="page">메인</a><a href="plan.html" data-page>Plan</a><a href="studio.html" data-page>이미지 제작</a></nav>
 </header>
-<section class="hero"><div class="hero-in wrap">
-  <div><h1>7even-11even</h1><p id="greeting" hidden></p></div>
-  <input id="search" type="search" placeholder="링크 이름 검색" aria-label="링크 이름 검색">
-</div></section>
+<section class="hero" id="sky">
+  <div class="hero-in"><p id="clock"></p><h1>7even – 11even</h1><p id="greeting" hidden></p>
+  <input id="search" type="search" placeholder="링크 이름 검색" aria-label="링크 이름 검색"></div>
+  <nav id="town" class="town" aria-label="분류 바로 가기"></nav>
+</section>
 <main class="wrap">
   <section id="notices" class="notices" hidden><h2>확인할 공지</h2><ul></ul></section>
   <section id="next" class="next" hidden><h2>다가오는 Plan</h2><ul></ul></section>
