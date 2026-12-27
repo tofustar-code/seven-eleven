@@ -1,5 +1,5 @@
 // 모든 화면이 함께 쓰는 기능
-import { SERVER } from './config.js?v=20261227c';
+import { SERVER } from './config.js?v=20261227d';
 
 document.documentElement.dataset.ready = '1'; // guard.js에 화면 파일을 모두 읽었다고 알립니다
 
@@ -120,16 +120,8 @@ export function dialog(title, content, { wide, onclose } = {}) {
   return d;
 }
 
-// 휴대전화 홈 화면에 앱으로 설치할 수 있을 때만 '앱 설치' 버튼을 보여 줍니다. 이미 설치했거나 지원하지 않는 브라우저에는 나오지 않습니다.
-if (!onAdminPage) {
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    $('.install')?.remove();
-    const b = el('button', { type: 'button', class: 'btn small install', onclick: () => { b.remove(); e.prompt(); } }, '앱 설치');
-    ($('.menu') || $('.gate-box'))?.append(b);
-  });
-  window.addEventListener('appinstalled', () => { $('.install')?.remove(); toast('앱을 설치했습니다. 홈 화면에서 열 수 있습니다.'); });
-}
+// 상단 메뉴의 '앱 설치' 버튼. 로그인 화면의 버튼과 설치하는 일은 install.js가 맡습니다. 이미 앱으로 열었으면 나오지 않습니다.
+if (!onAdminPage) addEventListener('DOMContentLoaded', () => { const b = window.appInstall && $('.menu') && window.appInstall('btn small install'); if (b) $('.menu').append(b); });
 
 // 이 화면을 10분 넘게 두었다가 돌아오면 새 내용을 받습니다.
 export function onReturn(fn) {
