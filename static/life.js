@@ -1,5 +1,5 @@
 // 인생 후반전: 퇴직까지 남은 날, 올해의 목표, 1년 한 장, 하고 싶은 일, 웹페이지 인계 지도, 학년말 자료 정리
-import { $, api, day as dayText, dialog, el, leave, onReturn, session, toast } from './common.js?v=20261227a';
+import { $, api, day as dayText, dialog, el, leave, onReturn, session, toast } from './common.js?v=20261227b';
 
 const RETIRE = 2036; // 퇴직 날짜를 정하기 전에 쓰는 어림한 해
 // 퇴직까지 남은 해에 따라 할 일. [남은 해가 이보다 크거나 같으면, 이름, 할 일]
@@ -9,6 +9,16 @@ const PLANS = { '': '아직 정하지 않음', give: '이어 주기', close: '�
 // 처음 보이는 제안. 고르면 고른 것이 남습니다.
 const ADVICE = { 'seven-eleven': 'take', stock: 'take', gagyebu: 'take', jinhak: 'take', moim: 'take', 'happy-journey': 'give', 'cheonan-goip': 'give', deobureosup: 'give', 'casg-honors': 'give', 'Baekdok-Club': 'give', dream: 'give', Career_Counseling: 'close', 'my-dream-story': 'close' };
 const TIDY = ['진로 플랫폼: 졸업생과 지난 학생의 회원 정보, 상담 기록 지우기', '백독도서관: 지난 기수의 회원과 글 정리하기', '드림낙서2: 활동을 마친 저자의 접속 막기', '고입지원단, 더불어숲: 떠난 교직원의 접속 막기', '구글 문서의 공유를 하나씩 열어 "제한됨"인지 보기', '외장하드의 비공개 폴더에서 지난 학생 자료 지우기', '지운 자료가 남지 않게 PC와 구글 드라이브의 휴지통 비우기', '모든 사이트의 백업을 새로 받고 오래된 백업 지우기', '이 사이트의 로그인한 기기 정리하기'];
+
+// 하고 싶은 일의 예시. 누르면 내 목록에 담깁니다.
+const IDEAS = {
+  '일과 나눔': ['진로상담 이야기를 책으로 내기', '청소년 진로 강의 다니기', '작은 도서관에서 상담 봉사하기', '후배 교사의 멘토 되기', '이웃에게 웹페이지 만드는 법 가르치기'],
+  '배움': ['외국어 하나로 여행 대화하기', '악기 하나를 배워 한 곡 연주하기', '그림이나 붓글씨 배우기', '관심 있던 분야의 자격증 따기', '대학이나 평생교육원 강의 듣기'],
+  '여행': ['제주에서 한 달 살기', '외국 한 도시에서 한 달 살기', '걷는 길 하나를 끝까지 걷기', '기차로 전국의 작은 역 다니기', '가족과 해마다 한 번 여행하기'],
+  '몸과 마음': ['일주일에 세 번 운동하기', '집 가까운 산을 철마다 오르기', '10km 달리기 대회에 나가기', '아침마다 일기 쓰기', '한 달에 하루 휴대폰 없이 지내기'],
+  '사람': ['오래 못 만난 친구 찾아가기', '모임 친구들과 1박 여행 가기', '부모님이나 가족의 이야기를 글로 남기기', '고마운 사람 열 명에게 편지 쓰기', '새 모임 하나 시작하기'],
+  '집과 취미': ['텃밭 가꾸기', '한 달에 책 네 권 읽기', '제철 요리 열 가지 익히기', '사진을 골라 가족 앨범 만들기', '물건을 절반으로 줄이기'],
+};
 
 let data = null, rev = 0, links = [], today = '', saving = Promise.resolve(), pending = 0;
 const newId = () => crypto.randomUUID().slice(0, 8);
@@ -113,7 +123,19 @@ function wishesPart() {
   return el('section', {}, step('하고 싶은 일', el('span', { class: 'count-of' }, `${data.wishes.length} / 30, 고른 것 ${picked} / 3`)),
     el('p', { class: 'hint' }, '떠오르는 대로 30가지를 적고, 그 가운데 먼저 해 볼 세 가지를 고릅니다.'),
     el('form', { class: 'quick', onsubmit: (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; if (data.wishes.length >= 100) return toast('100가지까지 적을 수 있습니다.'); change(() => data.wishes.push({ id: newId(), text, pick: false })); $('.quick input')?.focus(); } }, box, el('button', { class: 'btn main' }, '더하기')),
-    data.wishes.length > 0 && el('ol', { class: 'ticks wishes' }, data.wishes.map((w) => el('li', { class: w.pick && 'pick' }, el('label', {}, el('input', { type: 'checkbox', checked: w.pick, onchange: (e) => { if (!w.pick && picked >= 3) { e.target.checked = false; return toast('세 가지까지 고를 수 있습니다. 먼저 하나를 풀어 주세요.'); } change(() => { w.pick = !w.pick; }); } }), el('span', {}, w.text)), button('고치기', () => edit(w))))));
+    data.wishes.length > 0 && el('p', { class: 'hint' }, '왼쪽 네모를 누르면 먼저 해 볼 일로 고릅니다.'),
+    data.wishes.length > 0 && el('ol', { class: 'ticks wishes' }, data.wishes.map((w) => el('li', { class: w.pick && 'pick' }, el('label', {}, el('input', { type: 'checkbox', checked: w.pick, onchange: (e) => { if (!w.pick && picked >= 3) { e.target.checked = false; return toast('세 가지까지 고를 수 있습니다. 먼저 하나를 풀어 주세요.'); } change(() => { w.pick = !w.pick; }); } }), el('span', {}, w.text)), button('고치기', () => edit(w))))),
+    ideas());
+}
+// 담은 예시는 목록에서 빠지고, 내 목록에서 지우면 다시 나옵니다.
+let ideasOpen = null;
+function ideas() {
+  const have = new Set(data.wishes.map((w) => w.text)), rest = Object.entries(IDEAS).map(([k, list]) => [k, list.filter((t) => !have.has(t))]).filter(([, list]) => list.length), n = rest.reduce((sum, [, list]) => sum + list.length, 0);
+  if (!n) return null;
+  const add = (text) => { if (data.wishes.length >= 100) return toast('100가지까지 적을 수 있습니다.'); const top = $('.ideas').getBoundingClientRect().top; change(() => data.wishes.push({ id: newId(), text, pick: false }), '내 목록에 담았습니다.'); const now = $('.ideas'); if (now) { scrollBy(0, now.getBoundingClientRect().top - top); $('.ideas summary').focus({ preventScroll: true }); } }; // 목록이 길어져도 예시는 제자리에 둡니다
+  return el('details', { class: 'ideas', open: ideasOpen ?? data.wishes.length < 30, ontoggle: (e) => { ideasOpen = e.target.open; } }, el('summary', {}, `예시에서 담기 (${n}가지)`),
+    el('p', { class: 'hint' }, '마음에 드는 것을 누르면 내 목록에 들어갑니다. 담은 뒤 고치기에서 내 말로 바꿀 수 있습니다.'),
+    rest.map(([k, list]) => el('div', { class: 'idea-row' }, el('h3', {}, k), el('div', {}, list.map((t) => el('button', { type: 'button', class: 'btn small', 'aria-label': `${t} 담기`, onclick: () => add(t) }, `+ ${t}`))))));
 }
 
 // ---------- 웹페이지 인계 지도 ----------

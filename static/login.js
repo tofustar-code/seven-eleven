@@ -1,4 +1,4 @@
-import { $, api, session } from './common.js?v=20261227a';
+import { $, api, session } from './common.js?v=20261227b';
 
 const next = new URLSearchParams(location.search).get('next') === 'admin' ? 'admin.html' : 'index.html';
 if (session.token) location.replace(next);

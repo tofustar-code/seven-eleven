@@ -192,6 +192,8 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .ticks .btn { flex: none; } .ticks .done span { color: var(--muted); text-decoration: line-through; } .ticks .pick span { font-weight: 700; }
 .wishes { counter-reset: w; } .wishes li::before { counter-increment: w; content: counter(w); width: 24px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .quick { display: flex; gap: 8px; margin: 4px 0 12px; } .quick input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--card); }
+.ideas { margin-top: 28px; padding: 6px 20px; border-radius: var(--r); background: var(--beige); } .ideas summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
+.idea-row { display: grid; grid-template-columns: 110px 1fr; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--line); } .idea-row h3 { margin: 0; padding-top: 6px; font-size: 16px; } .idea-row > div { display: flex; flex-wrap: wrap; gap: 8px; } .idea-row .btn { white-space: normal; text-align: left; }
 .count-of { margin-left: auto; color: var(--muted); font-size: 15px; }
 .past { display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--beige); text-decoration: none; } .past:hover { background: var(--beige); } .past b { flex: none; } .past span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; } .chips [aria-current] { border-color: var(--main); background: var(--main); color: #fff; }
@@ -206,7 +208,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 @media (max-width: 700px) {
   .road { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); row-gap: 14px; }
   .road span { font-size: 12px; }
-  .paper dl > div { grid-template-columns: 1fr; }
+  .paper dl > div, .idea-row { grid-template-columns: 1fr; }
   .menu { gap: 0 18px; }
 }
 @media print {

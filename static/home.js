@@ -1,5 +1,5 @@
-import { $, el, nest, showHome } from './common.js?v=20261227a';
-import { sky } from './sky.js?v=20261227a';
+import { $, el, nest, showHome } from './common.js?v=20261227b';
+import { sky } from './sky.js?v=20261227b';
 
 sky($('#sky'), $('#clock'));
 
@@ -46,5 +46,5 @@ function show(next) {
 showHome(show);
 // 링크를 다 보여 준 뒤 한가할 때 일정을 미리 받아 두어 플랜 화면이 바로 열리게 합니다. 실패해도 이 화면에는 영향이 없습니다.
 const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
-const ahead = () => later(() => import('./calendar.js?v=20261227a').then((m) => m.showCalendar(() => {})).catch(() => {}));
+const ahead = () => later(() => import('./calendar.js?v=20261227b').then((m) => m.showCalendar(() => {})).catch(() => {}));
 if (document.readyState === 'complete') setTimeout(ahead, 2000); else window.addEventListener('load', () => setTimeout(ahead, 2000));
