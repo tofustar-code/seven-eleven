@@ -1,5 +1,5 @@
 // 모든 화면이 함께 쓰는 기능
-import { SERVER } from './config.js?v=20261226d';
+import { SERVER } from './config.js?v=20261227a';
 
 document.documentElement.dataset.ready = '1'; // guard.js에 화면 파일을 모두 읽었다고 알립니다
 
@@ -54,7 +54,7 @@ document.head.append(el('link', { rel: 'stylesheet', href: 'https://fonts.google
 // ---------- 로그인 정보 ----------
 // 같은 github.io 주소를 쓰는 다른 사이트(더불어숲 등)와 섞이지 않도록 이름을 따로 씁니다.
 // 자동 접속을 고르면 이 기기에, 아니면 창을 닫을 때까지만 보관합니다. 화면을 바로 보여 주려고 마지막 내용도 같은 곳에 둡니다.
-const KEY = 'seveneleven-me', KEPT = ['seveneleven-home', 'seveneleven-calendar'], OLD = ['seveneleven-token', 'seveneleven-admin'];
+const KEY = 'seveneleven-me', KEPT = ['seveneleven-home', 'seveneleven-calendar', 'seveneleven-life'], OLD = ['seveneleven-token', 'seveneleven-admin'];
 const box = (kind) => { try { return window[kind]; } catch { return null; } }; // 저장소가 막힌 브라우저
 const local = box('localStorage'), tabOnly = box('sessionStorage');
 export const session = {
@@ -80,7 +80,7 @@ function deviceName() {
 }
 
 // ---------- 서버 요청 ----------
-const READS = new Set(['home', 'calendar', 'calendars', 'state', 'devices', 'claude']);
+const READS = new Set(['home', 'calendar', 'calendars', 'state', 'devices', 'claude', 'life']);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function api(action, body = {}) {
   if (!SERVER) throw Object.assign(new Error('아직 설정이 끝나지 않았습니다. config.js에 구글 웹 앱 주소를 넣어 주세요.'), { status: 503 });

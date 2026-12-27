@@ -1,5 +1,5 @@
-import { $, api, el, leave, showHome } from './common.js?v=20261226d';
-import { addDays, dayName, dot, endOf, own, showCalendar, sorted, span, todayKst, upcoming } from './calendar.js?v=20261226d';
+import { $, api, el, leave, showHome } from './common.js?v=20261227a';
+import { addDays, dayName, dot, endOf, own, showCalendar, sorted, span, todayKst, upcoming } from './calendar.js?v=20261227a';
 
 const WEEK = '일월화수목금토';
 let base = null, plans = [], day = todayKst(), month = day.slice(0, 7), note = '';
