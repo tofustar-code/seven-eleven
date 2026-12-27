@@ -244,9 +244,8 @@ dialog h2 { font-size: 21px; }
   .groups { gap: 12px; margin-top: 16px; }
   .group, .group.half, .group.full { grid-column: 1 / -1; padding: 16px 12px 12px; }
   .links, .group.many .links, .group.half .links, .group.full .links { grid-template-columns: repeat(auto-fill, minmax(max(140px, 30%), 1fr)); }
-  .link { gap: 4px 7px; padding: 6px 9px; font-size: 14px; }
-  .link:has(.tag) { flex-wrap: wrap; }
-  .tag { margin-left: 0; }
+  .link { position: relative; gap: 4px 7px; padding: 6px 9px; font-size: 14px; }
+  .link .tag { position: absolute; top: -7px; right: 6px; }
   .day { min-height: 62px; padding: 4px 2px; align-items: center; }
   .day .chip span, .day .more { display: none; }
   .day { flex-flow: row wrap; align-content: flex-start; justify-content: center; gap: 4px; }

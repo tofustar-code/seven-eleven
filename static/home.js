@@ -1,5 +1,5 @@
-import { $, el, nest, showHome } from './common.js?v=20261227b';
-import { sky } from './sky.js?v=20261227b';
+import { $, el, nest, showHome } from './common.js?v=20261227c';
+import { sky } from './sky.js?v=20261227c';
 
 sky($('#sky'), $('#clock'));
 
@@ -24,7 +24,7 @@ function draw() {
   // 맨 위의 '자주 쓰는 페이지'는 전체 폭을 쓰고, 나머지 묶음끼리 줄을 맞춥니다.
   const first = groups[0]?.id === FAV ? 1 : 0, n = groups.length, rest = (n - first) % 3;
   const shape = (g, i) => (i < first ? 'full' : rest === 1 && i === n - 1 ? 'full' : rest === 2 && i >= n - 2 ? 'half' : g.links.length > 6 ? 'many' : '');
-  const link = (l) => el('a', { class: 'link', href: l.url, ...external }, icon(l.url), el('span', {}, l.label), isNew(l.updated) && el('span', { class: 'tag' }, '새로 바뀜'));
+  const link = (l) => el('a', { class: 'link', href: l.url, ...external }, icon(l.url), el('span', {}, l.label), isNew(l.updated) && el('span', { class: 'tag' }, 'new'));
   $('#groups').replaceChildren(...groups.map((g, i) => el('section', { class: `group tone${g.tone} ${shape(g, i)}` },
     el('h2', {}, g.name),
     el('div', { class: 'links' }, nest(g.links).map((l) => (l.subs.length ? el('div', { class: 'bundle' }, link(l), el('div', { class: 'subs', role: 'group', 'aria-label': `${l.label} 하위 페이지` }, l.subs.map(link))) : link(l)))))));
@@ -46,5 +46,5 @@ function show(next) {
 showHome(show);
 // 링크를 다 보여 준 뒤 한가할 때 일정을 미리 받아 두어 플랜 화면이 바로 열리게 합니다. 실패해도 이 화면에는 영향이 없습니다.
 const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
-const ahead = () => later(() => import('./calendar.js?v=20261227b').then((m) => m.showCalendar(() => {})).catch(() => {}));
+const ahead = () => later(() => import('./calendar.js?v=20261227c').then((m) => m.showCalendar(() => {})).catch(() => {}));
 if (document.readyState === 'complete') setTimeout(ahead, 2000); else window.addEventListener('load', () => setTimeout(ahead, 2000));
