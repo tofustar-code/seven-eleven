@@ -15,6 +15,7 @@
   ],
   "shortcuts": [
     { "name": "플랜", "url": "../plan.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "이미지 제작", "url": "../studio.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    { "name": "이미지 제작", "url": "../studio.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "업무 도구", "url": "../tools.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

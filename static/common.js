@@ -1,5 +1,5 @@
 // 모든 화면이 함께 쓰는 기능
-import { SERVER } from './config.js?v=20261227d';
+import { SERVER } from './config.js?v=20261230a';
 
 document.documentElement.dataset.ready = '1'; // guard.js에 화면 파일을 모두 읽었다고 알립니다
 

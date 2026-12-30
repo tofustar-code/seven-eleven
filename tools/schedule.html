@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- 아래 한 줄이 인터넷 연결을 모두 막습니다. 올린 파일은 이 PC 밖으로 나가지 않습니다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>진로 일정 한 번에 넣기</title>
+<style>
+:root { --ink:#1d2733; --sub:#536071; --line:#cfd6df; --bg:#f4f6f8; --main:#14598c; --soft:#e6f0f8; --bad:#b3261e; --badbg:#fdecea; --warn:#7a4d00; --warnbg:#fff4d6; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.6 "Pretendard","Malgun Gothic","맑은 고딕",sans-serif; word-break:keep-all; }
+main { max-width:1500px; margin:0 auto; padding:24px 20px 80px; }
+h1 { font-size:32px; margin:0 0 12px; line-height:1.3; }
+h2 { font-size:25px; margin:0 0 8px; line-height:1.3; }
+section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px; margin-top:20px; }
+.how { background:var(--soft); border-color:#b9d3e6; margin-top:0; }
+.how h2 { font-size:21px; }
+.how ol { margin:0; padding-left:28px; font-size:20px; }
+p { margin:6px 0 12px; }
+.sub { color:var(--sub); font-size:17px; }
+.bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:12px 0; }
+button { font:inherit; font-weight:700; min-height:52px; padding:8px 22px; border:2px solid var(--main); border-radius:10px; background:#fff; color:var(--main); cursor:pointer; }
+button:hover { background:var(--soft); }
+button.go { background:var(--main); color:#fff; }
+button.go:hover { background:#0e4770; }
+button.big { font-size:23px; min-height:66px; padding:10px 34px; }
+button.small { min-height:42px; padding:4px 14px; font-size:16px; border-width:1px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid #f0a202; outline-offset:2px; }
+input, textarea { font:inherit; color:inherit; border:1px solid #98a4b3; border-radius:7px; padding:7px 9px; background:#fff; min-width:0; }
+input[type=checkbox] { width:26px; height:26px; margin:0; vertical-align:middle; accent-color:var(--main); }
+textarea { width:100%; height:190px; }
+label.line { display:inline-flex; align-items:center; gap:10px; }
+.msg { border-radius:9px; padding:12px 16px; margin:12px 0; background:var(--soft); }
+.msg.bad { background:var(--badbg); color:var(--bad); font-weight:700; }
+.msg:empty { display:none; }
+.drop { outline:4px dashed var(--main); outline-offset:-8px; }
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; font-size:16px; color:var(--sub); border-bottom:2px solid var(--line); padding:8px 5px; white-space:nowrap; }
+td { border-bottom:1px solid var(--line); padding:9px 5px; vertical-align:top; }
+td input:not([type=checkbox]) { width:100%; font-size:17px; }
+td.c { text-align:center; padding-top:14px; }
+td .day { display:block; font-size:15px; color:var(--sub); padding-left:4px; min-height:22px; }
+.note { font-size:16px; margin-top:4px; }
+.note b { display:block; font-weight:600; border-radius:6px; padding:3px 9px; margin-top:4px; }
+.note .e { background:var(--badbg); color:var(--bad); }
+.note .w { background:var(--warnbg); color:var(--warn); }
+tr.off td input:not([type=checkbox]) { background:#eef0f3; color:#5d6876; }
+.steps li { margin-bottom:10px; }
+summary { cursor:pointer; font-weight:700; padding:6px 0; }
+[hidden] { display:none !important; }
+@media (max-width:1080px) {
+  thead { display:none; }
+  table, tbody { display:block; }
+  tr { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:4px 12px; border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:14px; }
+  td, td.c { display:block; border:0; padding:2px; text-align:left; }
+  td::before { content:attr(data-l); display:block; font-size:15px; color:var(--sub); }
+  td.wide { grid-column:1 / -1; }
+}
+</style>
+</head>
+<body>
+<main>
+<p id="home" hidden><a href="../tools.html" style="display:inline-block;padding:8px 0;color:var(--main);font-weight:700">← 업무 도구 목록</a></p>
+<h1>진로 일정 한 번에 넣기</h1>
+
+<section class="how">
+  <h2>이렇게 쓰세요</h2>
+  <ol>
+    <li>학사일정 파일을 올립니다. 진로 행사만 골라 표로 보여 줍니다.</li>
+    <li>표에서 틀린 날짜와 시각을 고치고, 뺄 행사는 체크를 끕니다.</li>
+    <li>캘린더 파일을 받아 구글 캘린더에 넣습니다.</li>
+  </ol>
+</section>
+
+<section id="s1">
+  <h2>1단계. 일정 넣기</h2>
+  <p class="sub">한글(.hwpx)과 엑셀(.xlsx) 파일을 읽습니다. 올린 파일은 이 PC 안에서만 읽고 인터넷으로 보내지 않습니다.</p>
+  <div class="bar"><label class="line">학년도 <input id="year" type="number" min="2020" max="2060" style="width:110px"></label>
+    <span class="sub">3~12월은 이 해, 1~2월은 다음 해로 읽습니다.</span></div>
+  <div class="bar">
+    <button class="go big" id="bFile">파일 올리기</button>
+    <button class="big" id="bPaste" aria-expanded="false" aria-controls="pasteBox">표 붙여넣기</button>
+    <button class="big" id="bLine">한 줄씩 적기</button>
+  </div>
+  <input type="file" id="file" accept=".hwpx,.xlsx,.xlsm,.hwp,.xls" hidden>
+  <div id="pasteBox" hidden>
+    <label for="paste">한글이나 엑셀에서 표를 복사한 뒤, 아래 칸을 누르고 <b>Ctrl + V</b>를 누르세요. "4월 2일 09:00~12:00 진로심리검사"처럼 한 줄에 하나씩 적어도 됩니다.</label>
+    <textarea id="paste"></textarea>
+    <div class="bar"><button class="go" id="bRead">붙여넣은 내용 읽기</button></div>
+  </div>
+  <details>
+    <summary>진로 행사를 골라내는 낱말 바꾸기</summary>
+    <p class="sub">이 낱말이 든 행사를 진로 행사로 봅니다. 쉼표로 나눕니다. 바꾼 낱말은 다음에 파일을 읽을 때 쓰입니다.</p>
+    <input id="words" style="width:100%" aria-label="골라내는 낱말">
+  </details>
+  <div class="msg" id="msg1" role="status"></div>
+</section>
+
+<section id="s2">
+  <h2>2단계. 확인하고 고치기</h2>
+  <p id="count"></p>
+  <div class="bar">
+    <button id="bAll" hidden></button>
+    <button id="bAdd">+ 행사 더하기</button>
+    <button id="bSort">날짜순 정렬</button>
+    <button id="bUndo" hidden>지운 것 되돌리기</button>
+    <button id="bClear">표 비우기</button>
+  </div>
+  <table id="tbl">
+    <thead><tr><th style="width:52px">넣기</th><th>행사명</th><th style="width:160px">시작일</th><th style="width:160px">종료일</th><th style="width:52px">종일</th><th style="width:136px">시작 시각</th><th style="width:136px">끝 시각</th><th style="width:150px">장소</th><th style="width:120px">대상</th><th style="width:78px"></th></tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+</section>
+
+<section id="s3">
+  <h2>3단계. 캘린더 파일 받기</h2>
+  <div class="bar">
+    <label class="line"><input type="checkbox" id="preOn"> 제목 앞에 표시 붙이기</label>
+    <input id="pre" style="width:130px" maxlength="20" aria-label="제목 앞에 붙일 표시">
+    <span class="sub" id="preEx"></span>
+  </div>
+  <p class="sub">표시를 붙이면 캘린더에서 찾기 쉽습니다. 두 번 넣는 것까지 막아 주지는 않으니, 4단계처럼 따로 만든 캘린더에 넣으세요.</p>
+  <div class="bar"><button class="go big" id="bIcs"></button></div>
+  <div class="msg" id="msg3" role="status"></div>
+</section>
+
+<section id="s4">
+  <h2>4단계. 구글 캘린더에 넣기</h2>
+  <p class="sub">휴대전화 앱에는 가져오기 메뉴가 없습니다. 컴퓨터에서 넣으면 휴대전화에도 나타납니다.</p>
+  <ol class="steps">
+    <li>컴퓨터에서 <b>calendar.google.com</b>을 열고 로그인합니다.</li>
+    <li>왼쪽 <b>다른 캘린더</b> 옆의 <b>+</b>를 누르고 <b>새 캘린더 만들기</b>를 고릅니다. 이름을 <b><span class="cal"></span></b>로 적고 만듭니다.</li>
+    <li>오른쪽 위 톱니바퀴를 누르고 <b>설정</b>을 고릅니다.</li>
+    <li>왼쪽에서 <b>가져오기/내보내기</b>를 누릅니다.</li>
+    <li><b>컴퓨터에서 파일 선택</b>을 누르고, 받은 <b class="fname"></b> 파일을 고릅니다. 보통 <b>다운로드</b> 폴더에 있습니다.</li>
+    <li><b>캘린더에 추가</b>에서 2번에서 만든 <b><span class="cal"></span></b>를 고르고 <b>가져오기</b>를 누릅니다.</li>
+  </ol>
+  <p><b>잘못 넣었거나 두 번 넣었다면:</b> 설정에서 <b><span class="cal"></span></b> 캘린더만 삭제하고 2번부터 다시 하세요. 원래 쓰던 일정은 그대로 있습니다.</p>
+</section>
+
+<section>
+  <h2>집과 학교에서 이어 쓰기</h2>
+  <p class="sub">고친 내용은 이 PC의 브라우저에 저절로 저장됩니다. 다른 PC에서 이어 쓰려면 파일로 저장해 외장하드에 두고, 그 PC에서 불러오세요.</p>
+  <div class="bar"><button id="bSave">작업 저장</button><button id="bLoad">불러오기</button></div>
+  <input type="file" id="fileJson" accept=".json" hidden>
+  <div class="msg" id="msg5" role="status"></div>
+</section>
+</main>
+
+<script>
+'use strict';
+document.getElementById('home').hidden = !location.protocol.startsWith('http'); // 세븐일레븐 플랜에서 열었을 때만 보입니다
+const $ = id => document.getElementById(id);
+const KEY = 'tofu-career-ics-v1';
+const WORDS = '진로, 직업, 진학, 고입, 원서접수, 고교학점제, 꿈디딤, 특성화고, 일반고, 고등학교, 궁금해, AI∙SW 체험';
+const WEEK = '일월화수목금토';
+let state = { year: 2027, preOn: true, pre: '[진로]', words: WORDS, rows: [] };
+let showAll = false, undo = null;
+
+/* ---------- 날짜와 시각 ---------- */
+const pad = n => String(n).padStart(2, '0');
+function iso(y, m, d) {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : '';
+}
+const addDays = (s, n) => new Date(Date.parse(s + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const weekday = s => /^\d{4}-\d\d-\d\d$/.test(s) ? WEEK[new Date(s + 'T00:00:00Z').getUTCDay()] + '요일' : '';
+const yearOf = m => state.year + (m < 3 ? 1 : 0);
+const clean = s => String(s == null ? '' : s).replace(/[\u3000\u00a0\u200b\t ]+/g, ' ').trim();
+
+// 글에서 날짜와 시각을 찾는다. rest는 날짜와 시각을 뺀 나머지 글.
+function readWhen(text) {
+  const out = { s: '', e: '', st: '', et: '', notes: [], rest: '' };
+  let t = clean(text).replace(/[∼～〜]/g, '~').replace(/[–—]/g, '-');
+  const times = [];
+  t = t.replace(/(오전|오후)?\s*(\d{1,2})\s*(?::\s*(\d{2})(?::\d{2})?|시(?!간)\s*(?:(\d{1,2})\s*분|(반))?)/g, (all, ap, h, m1, m2, half) => {
+    h = +h; const m = half ? 30 : +(m1 || m2 || 0);
+    if (h > 24 || m > 59) return all;
+    const mark = ap || (times.length && times[0].ap === '오후' && h < 12 ? '오후' : '');
+    if (mark === '오후' && h < 12) h += 12;
+    else if (mark === '오전' && h === 12) h = 0;
+    else if (!mark && h >= 1 && h <= 6) { h += 12; if (!out.notes.includes('G')) out.notes.push('G'); }
+    if (h === 24) h = 0;
+    times.push({ ap: mark, v: pad(h) + ':' + pad(m) });
+    return ' ';
+  });
+  if (times[0]) out.st = times[0].v;
+  if (times[1]) out.et = times[1].v;
+  out.notes = out.notes.map(() => '시각을 오후로 읽었습니다. 맞는지 보세요.');
+  if (/\d\s*교시/.test(t)) out.notes.push('교시로 적혀 있습니다. 시각을 직접 적어 주세요.');
+
+  const D = /(?:(20\d{2}|2[4-9]|3\d)\s*[.\-\/년]\s*)?(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})(?!\d)\s*(?:일|\.)?/;
+  const W = '(?:\\s*\\(?\\s*[일월화수목금토](?:요일)?\\s*\\)?)?';
+  const make = m => {
+    const y = m[1] ? (+m[1] < 100 ? 2000 + +m[1] : +m[1]) : yearOf(+m[2]);
+    const v = iso(y, +m[2], +m[3]);
+    if (!v) out.notes.push(`없는 날짜입니다: ${m[2]}월 ${m[3]}일`);
+    return v;
+  };
+  const a = D.exec(t);
+  if (a) {
+    out.s = make(a);
+    let before = t.slice(0, a.index), after = t.slice(a.index + a[0].length);
+    const b2 = new RegExp('^' + W + '\\s*[~\\-]\\s*' + D.source).exec(after);
+    const b1 = new RegExp('^' + W + '\\s*[~\\-]\\s*(\\d{1,2})(?!\\d)\\s*(?:일|\\.)?').exec(after);
+    if (b2) { out.e = make(b2); after = after.slice(b2[0].length); }
+    else if (b1 && out.s) {
+      const [y, mo] = out.s.split('-').map(Number);
+      out.e = endFromDay(out.s, +b1[1]) || '';
+      if (!out.e) out.notes.push(`없는 날짜입니다: ${mo}월 ${b1[1]}일`);
+      after = after.slice(b1[0].length);
+    }
+    after = after.replace(/^\s*(?:\(\s*[일월화수목금토](?:요일)?\s*\)|[일월화수목금토]요일)/, ' ');
+    t = before + ' ' + after;
+  }
+  out.rest = clean(t.replace(/\(\s*\)/g, ' ')).replace(/^[\s~\-:,·.|\/]+|[\s~\-:,·|\/]+$/g, '');
+  return out;
+}
+// "(-19)"처럼 끝나는 날만 적힌 경우. 시작일보다 앞이면 다음 달로 본다.
+function endFromDay(s, d) {
+  let [y, m, sd] = s.split('-').map(Number);
+  if (d < sd) { m++; if (m > 12) { m = 1; y++; } }
+  return iso(y, m, d);
+}
+
+/* ---------- 압축 풀기(hwpx, xlsx는 압축 파일) ---------- */
+async function unzip(buf) {
+  const v = new DataView(buf), u = new Uint8Array(buf);
+  let p = buf.byteLength - 22;
+  const stop = Math.max(0, p - 65536);
+  while (p >= stop && v.getUint32(p, true) !== 0x06054b50) p--;
+  if (p < stop) throw new Error('zip');
+  const n = v.getUint16(p + 10, true); let q = v.getUint32(p + 16, true);
+  const map = new Map();
+  for (let i = 0; i < n; i++) {
+    const nl = v.getUint16(q + 28, true);
+    map.set(new TextDecoder().decode(u.subarray(q + 46, q + 46 + nl)), { m: v.getUint16(q + 10, true), size: v.getUint32(q + 20, true), at: v.getUint32(q + 42, true) });
+    q += 46 + nl + v.getUint16(q + 30, true) + v.getUint16(q + 32, true);
+  }
+  return {
+    names: [...map.keys()],
+    async xml(name) {
+      const f = map.get(name); if (!f) return null;
+      const st = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true);
+      let data = u.subarray(st, st + f.size);
+      if (f.m === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      return new DOMParser().parseFromString(new TextDecoder().decode(data), 'application/xml');
+    }
+  };
+}
+const kids = (el, name) => [...el.children].filter(c => c.localName === name);
+const all = (el, name) => [...el.getElementsByTagNameNS('*', name)];
+
+// 합친 칸은 같은 글로 모두 채운다.
+function fill(grid, r, c, rs, cs, text) {
+  for (let i = r; i < r + rs; i++) for (let j = c; j < c + cs; j++) (grid[i] = grid[i] || [])[j] = text;
+}
+const tidy = g => { const w = Math.max(0, ...g.map(r => r ? r.length : 0)); return Array.from(g, r => Array.from({ length: w }, (_, i) => (r && r[i]) || '')); };
+
+async function readHwpx(buf) {
+  const z = await unzip(buf), grids = [], lines = [];
+  const text = p => kids(p, 'run').flatMap(r => kids(r, 't')).map(t => [...t.childNodes].map(n => n.nodeType === 3 ? n.data : n.localName === 'lineBreak' ? '\n' : n.localName === 'tab' ? ' ' : n.textContent).join('')).join('');
+  for (const name of z.names.filter(n => /^Contents\/section\d+\.xml$/.test(n)).sort()) {
+    const x = await z.xml(name);
+    kids(x.documentElement, 'p').forEach(p => lines.push(text(p)));
+    for (const t of all(x, 'tbl')) {
+      const g = [];
+      for (const tc of kids(t, 'tr').flatMap(r => kids(r, 'tc'))) {
+        const a = kids(tc, 'cellAddr')[0], s = kids(tc, 'cellSpan')[0];
+        if (!a) continue;
+        const body = kids(tc, 'subList').flatMap(l => kids(l, 'p')).map(text).join('\n');
+        fill(g, +a.getAttribute('rowAddr'), +a.getAttribute('colAddr'), s ? +s.getAttribute('rowSpan') || 1 : 1, s ? +s.getAttribute('colSpan') || 1 : 1, body);
+      }
+      if (g.length) grids.push(tidy(g));
+    }
+  }
+  return { grids, lines };
+}
+
+async function readXlsx(buf) {
+  const z = await unzip(buf), wb = await z.xml('xl/workbook.xml');
+  if (!wb) throw new Error('xlsx');
+  const shift = all(wb, 'workbookPr').some(e => /^(1|true)$/.test(e.getAttribute('date1904') || '')) ? 1462 : 0;
+  const sst = await z.xml('xl/sharedStrings.xml'), sty = await z.xml('xl/styles.xml');
+  const rich = si => kids(si, 't').concat(kids(si, 'r').flatMap(r => kids(r, 't'))).map(t => t.textContent).join('');
+  const strs = sst ? all(sst, 'si').map(rich) : [];
+  const fmts = {}; if (sty) all(sty, 'numFmt').forEach(f => fmts[f.getAttribute('numFmtId')] = f.getAttribute('formatCode'));
+  const xfs = sty && all(sty, 'cellXfs')[0] ? kids(all(sty, 'cellXfs')[0], 'xf').map(x => +x.getAttribute('numFmtId')) : [];
+  const isDate = id => (id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58) || (fmts[id] && /[ymdhs]/i.test(fmts[id].replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')));
+  const asDate = n => {
+    const day = Math.floor(n + 1e-9), min = Math.round((n - day) * 1440);
+    const time = min > 0 ? `${pad(Math.floor(min / 60))}:${pad(min % 60)}` : '';
+    if (day < 1) return time || '00:00';
+    return new Date(Date.UTC(1899, 11, 30) + (day + shift) * 864e5).toISOString().slice(0, 10) + (time ? ' ' + time : '');
+  };
+  const at = ref => { const m = /^([A-Z]+)(\d+)$/.exec(ref); let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64; return [+m[2] - 1, c - 1]; };
+  const rels = await z.xml('xl/_rels/workbook.xml.rels'), path = {};
+  if (rels) all(rels, 'Relationship').forEach(r => { const t = r.getAttribute('Target'); path[r.getAttribute('Id')] = t[0] === '/' ? t.slice(1) : 'xl/' + t; });
+  const grids = [];
+  for (const sh of all(wb, 'sheet')) {
+    if (sh.getAttribute('state') && sh.getAttribute('state') !== 'visible') continue;
+    const id = [...sh.attributes].find(a => a.localName === 'id' && a.name !== 'id');
+    const x = await z.xml(path[id && id.value]); if (!x) continue;
+    const g = [];
+    for (const c of all(x, 'c')) {
+      const ref = c.getAttribute('r'); if (!ref) continue;
+      const v = kids(c, 'v')[0], t = c.getAttribute('t'), is = kids(c, 'is')[0];
+      let s = is ? rich(is) : v ? v.textContent : '';
+      if (t === 's') s = strs[+s] || '';
+      else if (s && (!t || t === 'n') && isDate(xfs[+c.getAttribute('s') || 0])) s = asDate(+s);
+      if (!s) continue;
+      const [r, k] = at(ref); fill(g, r, k, 1, 1, s);
+    }
+    for (const m of all(x, 'mergeCell')) {
+      const [a, b] = m.getAttribute('ref').split(':').map(at);
+      const s = (g[a[0]] || [])[a[1]];
+      if (s) fill(g, a[0], a[1], Math.min(b[0], a[0] + 400) - a[0] + 1, Math.min(b[1], a[1] + 100) - a[1] + 1, s);
+    }
+    if (g.length) grids.push(tidy(g));
+  }
+  return { grids, lines: [] };
+}
+
+/* ---------- 붙여넣은 표 ---------- */
+function readHtml(html) {
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  return [...d.querySelectorAll('table')].map(t => {
+    const g = [];
+    [...t.rows].forEach((tr, r) => {
+      let c = 0;
+      for (const td of tr.cells) {
+        while (g[r] && g[r][c] !== undefined) c++;
+        td.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
+        const ps = [...td.querySelectorAll('p')].filter(p => !p.querySelector('p'));
+        const text = ps.length ? ps.map(p => p.textContent.replace(/\r?\n(?!\n)/g, m => m)).join('\n') : td.textContent;
+        fill(g, r, c, td.rowSpan || 1, td.colSpan || 1, text);
+        c += td.colSpan || 1;
+      }
+    });
+    return tidy(g);
+  });
+}
+function readTsv(text) {
+  const g = [[]]; let cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"' && cur === '') q = true;
+    else if (ch === '\t') { g[g.length - 1].push(cur); cur = ''; }
+    else if (ch === '\n') { g[g.length - 1].push(cur); cur = ''; g.push([]); }
+    else if (ch !== '\r') cur += ch;
+  }
+  g[g.length - 1].push(cur);
+  return tidy(g);
+}
+
+/* ---------- 표에서 행사 찾기 ---------- */
+const RANGE = /\(\s*[-~∼～–]\s*(?:(\d{1,2})\s*[.\/월]\s*)?(\d{1,2})\s*일?\s*\)/;
+const DONE = /(\)|활동|회|주간|기간|검사|캠프|체험|교육|날|행사|식|고사|미정|접수|축제|가요제|캠페인|마감일?|특강|다모임|숨요일|휴업일|공휴일|방학|연휴|학습|여행|선거|워크숍)$/;
+// 한 칸에 여러 줄이 있을 때, 이어지는 글과 다른 행사를 나눈다.
+function splitCell(text) {
+  const out = [];
+  for (const line of text.split('\n').map(clean).filter(Boolean)) {
+    const last = out[out.length - 1];
+    if (last && /^[(&]/.test(line)) out[out.length - 1] = last + (line[0] === '(' ? '' : ' ') + line;
+    else if (last && (/^(주간|기간)/.test(line) || !DONE.test(last.replace(RANGE, '').trim()))) out[out.length - 1] = last + ' ' + line;
+    else out.push(line);
+  }
+  return out;
+}
+function monthOf(t) {
+  const m = /^(?:(20\d{2})[.년]?)?(\d{1,2})월$/.exec(clean(t).replace(/\s/g, ''));
+  return m && +m[2] >= 1 && +m[2] <= 12 ? { y: +m[1] || yearOf(+m[2]), m: +m[2] } : null;
+}
+// 가로는 달, 세로는 날짜인 학사일정 표
+function fromCalendar(g) {
+  const dayRe = /^(\d{1,2})\s*일?\s*(?:\(?[일월화수목금토]\)?)?$/;
+  const width = g[0] ? g[0].length : 0, dayCols = [];
+  for (let c = 0; c < width; c++) if (g.filter(r => { const m = dayRe.exec(clean(r[c])); return m && +m[1] >= 1 && +m[1] <= 31; }).length >= 15) dayCols.push(c);
+  if (!dayCols.length) return null;
+  let cols = null; const found = [];
+  for (const row of g) {
+    const ms = row.map(monthOf);
+    if (new Set(ms.filter(Boolean).map(m => m.m)).size >= 2) {
+      let keep = null; cols = ms.map((m, c) => { if (m) keep = m; else if (clean(row[c])) keep = null; return keep; });
+      continue;
+    }
+    if (!cols) continue;
+    row.forEach((cell, c) => {
+      if (!cols[c] || dayCols.includes(c)) return;
+      const t = clean(cell); if (!t || /^[일월화수목금토]$/.test(t) || /^\d+$/.test(t)) return;
+      const dc = dayCols.filter(d => d < c).pop(); const dm = dayRe.exec(clean(row[dc === undefined ? dayCols[0] : dc])); if (!dm) return;
+      const s = iso(cols[c].y, cols[c].m, +dm[1]); if (!s) return;
+      for (const raw of splitCell(cell)) {
+        const m = RANGE.exec(raw); let e = '';
+        if (m) e = m[1] ? iso(cols[c].y + (+m[1] < cols[c].m ? 1 : 0), +m[1], +m[2]) : endFromDay(s, +m[2]);
+        const name = clean(raw.replace(RANGE, ''));
+        if (name && !found.some(f => f.name === name && f.s === s)) found.push({ name, s, e });
+      }
+    });
+  }
+  if (!cols) return null;
+  // 같은 행사가 다음 날에도 적혀 있으면 하나로 잇는다.
+  found.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : a.s < b.s ? -1 : 1);
+  const out = [];
+  for (const f of found) {
+    const p = out[out.length - 1];
+    if (p && p.name === f.name && f.s <= addDays(p.e || p.s, 1)) { const e = f.e || f.s; if (e > (p.e || p.s)) p.e = e; }
+    else out.push(f);
+  }
+  return out;
+}
+// 첫 줄에 행사명, 날짜 같은 제목이 있는 표
+function fromList(g) {
+  const kinds = [['s', /시작(일|날)|개시일/], ['e', /(종료|끝|마침|마감)(일|나는날|날)/], ['st', /^시작(시|$)/], ['et', /^(종료|끝|마침)(시|나는시|$)/],
+    ['date', /날짜|일자|일시|행사일|기간|월일|^일정$/], ['time', /시간|시각|교시/], ['place', /장소|곳/], ['who', /대상|학년|참가|참여/], ['name', /행사|내용|활동|프로그램|제목|명칭|일정/]];
+  for (let r = 0; r < Math.min(g.length, 25); r++) {
+    const map = {};
+    g[r].forEach((cell, c) => {
+      const t = clean(cell).replace(/\s/g, ''); if (!t || t.length > 14) return;
+      if (t === '월') { if (map.mo === undefined) map.mo = c; return; }
+      if (t === '일') { if (map.da === undefined) map.da = c; return; }
+      const k = kinds.find(([k, re]) => re.test(t) && map[k] === undefined); if (k) map[k[0]] = c;
+    });
+    if (map.name === undefined || (map.date === undefined && map.s === undefined && (map.mo === undefined || map.da === undefined))) continue;
+    const out = [];
+    for (const row of g.slice(r + 1)) {
+      const get = k => map[k] === undefined ? '' : clean(row[map[k]].replace(/\n/g, ' '));
+      const name = get('name'); if (!name || row.every(c => c === row[0])) continue;
+      let when = get('date') || get('s');
+      if (map.mo !== undefined && map.da !== undefined && !when) when = `${get('mo').replace(/월$/, '')}월 ${get('da')}`;
+      const a = readWhen(when), b = readWhen(get('e')), t = readWhen(get('time')), t1 = readWhen(get('st')), t2 = readWhen(get('et'));
+      if (!a.s && !/\d|미정/.test(when)) { if (/합계|^계$|비고/.test(name)) continue; }
+      out.push({ name, s: a.s, e: a.e || b.s, st: a.st || t.st || t1.st, et: a.et || t.et || t2.st || t1.et, place: get('place'), who: get('who'),
+        note: [...new Set([...a.notes, ...b.notes, ...t.notes, ...t1.notes, ...t2.notes])].join(' ') });
+    }
+    if (out.length) return out;
+  }
+  return null;
+}
+function fromLines(lines) {
+  return lines.flatMap(l => { const w = readWhen(l); return w.rest && (w.s || w.notes.some(n => n.startsWith('없는'))) ? [{ name: w.rest, s: w.s, e: w.e, st: w.st, et: w.et, note: w.notes.join(' ') }] : []; });
+}
+const whoOf = n => { const m = /[1-3](?:\s*[,·~]\s*[1-3])*\s*학년|전학년|전교생/.exec(n); return m ? m[0] : ''; };
+function isCareer(name) {
+  const t = name.replace(/\s/g, '');
+  return state.words.split(',').map(w => w.replace(/\s/g, '')).filter(Boolean).some(w => t.includes(w));
+}
+const newRow = o => ({ on: true, name: '', s: '', e: '', all: true, st: '', et: '', place: '', who: '', note: '', career: true, ...o });
+
+function take(src, label) {
+  const cal = [], list = [];
+  for (const g of src.grids) { const c = fromCalendar(g); if (c && c.length) cal.push(...c); else { const l = fromList(g); if (l) list.push(...l); } }
+  let got = [...cal, ...list];
+  if (!got.length) got = fromLines(src.lines.concat(src.grids.map(g => g.map(r => r.map(clean).filter(Boolean).join(' '))).flat()));
+  if (!got.length) return say('msg1', `${label}에서 행사와 날짜를 찾지 못했습니다. 표를 복사해 "표 붙여넣기"에 넣거나, "한 줄씩 적기"로 적어 주세요. 표 첫 줄에 "행사명", "날짜" 같은 제목이 있으면 잘 읽습니다.`, true);
+  // 짧은 목록은 모두 보여 주고, 학사일정처럼 긴 것은 진로 낱말로 고른다.
+  const pick = cal.length > 0 || got.length > 30;
+  let added = 0, same = 0, car = 0;
+  for (const o of got) {
+    if (state.rows.some(r => r.name === o.name && r.s === o.s && (r.st || '') === (o.st || ''))) { same++; continue; }
+    const career = !pick || isCareer(o.name), tbd = /미정/.test(o.name);
+    const row = newRow({ ...o, e: o.e || o.s || '', st: o.st || '', et: o.et || '', place: o.place || '', who: o.who || whoOf(o.name), note: o.note || '', career, on: career && !tbd });
+    row.all = !row.st; state.rows.push(row); added++; if (career) car++;
+  }
+  sortRows(); showAll = false; draw(); save();
+  say('msg1', `${label}에서 행사 ${got.length}건을 읽었습니다.` + (pick ? ` 그 가운데 진로 행사로 보이는 ${car}건을 아래 표에 넣었습니다.` : ` ${added}건을 아래 표에 넣었습니다.`) + (same ? ` 이미 표에 있는 ${same}건은 더하지 않았습니다.` : ''));
+  $('s2').scrollIntoView({ behavior: 'smooth' });
+}
+async function openFile(f) {
+  if (!f) return;
+  const ext = f.name.split('.').pop().toLowerCase();
+  if (ext === 'hwp') return say('msg1', '예전 한글 파일(.hwp)은 바로 읽지 못합니다. 한글에서 파일을 열고 "다른 이름으로 저장하기"에서 파일 형식을 .hwpx로 골라 저장한 뒤 올려 주세요. 표만 복사해 "표 붙여넣기"에 넣어도 됩니다.', true);
+  if (ext === 'xls') return say('msg1', '예전 엑셀 파일(.xls)은 바로 읽지 못합니다. 엑셀에서 "다른 이름으로 저장"을 눌러 .xlsx로 저장한 뒤 올려 주세요.', true);
+  if (!['hwpx', 'xlsx', 'xlsm'].includes(ext)) return say('msg1', '한글(.hwpx)이나 엑셀(.xlsx) 파일을 골라 주세요.', true);
+  if (typeof DecompressionStream === 'undefined') return say('msg1', '이 브라우저는 오래되어 파일을 열지 못합니다. 크롬이나 엣지를 최신으로 고친 뒤 다시 해 주세요.', true);
+  say('msg1', '읽는 중입니다.');
+  let src;
+  try { const buf = await f.arrayBuffer(); src = ext === 'hwpx' ? await readHwpx(buf) : await readXlsx(buf); }
+  catch (e) { console.error(e); return say('msg1', '파일을 열지 못했습니다. 암호가 걸려 있으면 암호를 풀고 저장한 뒤 올려 주세요. 표를 복사해 붙여넣어도 됩니다.', true); }
+  take(src, `"${f.name}"`);
+}
+
+/* ---------- 살펴보기 ---------- */
+function check(r) {
+  const err = [], warn = [], e = r.e || r.s;
+  if (!r.name.trim()) err.push('행사명을 적어 주세요.');
+  if (!r.s) err.push('시작일을 적어 주세요.');
+  else if (e < r.s) err.push('종료일이 시작일보다 빠릅니다.');
+  if (!r.all) {
+    if (!r.st || !r.et) err.push('시작 시각과 끝 시각을 적거나 "종일"을 켜 주세요.');
+    else if (e === r.s && r.et <= r.st) err.push('끝 시각이 시작 시각보다 늦어야 합니다.');
+    else if (r.s && e > r.s) warn.push('여러 날에 시각을 넣으면 밤새 이어진 일정이 됩니다. "종일"로 하거나 하루씩 나누세요.');
+  }
+  if (r.note) warn.push(r.note);
+  if (/미정/.test(r.name)) warn.push('날짜가 미정입니다. 정해지면 고치고 "넣기"를 켜세요.');
+  if (r.s && /주간/.test(r.name) && gap(r.s, e) >= 0 && gap(r.s, e) < 3) warn.push("'주간'인데 며칠뿐입니다. 종료일이 맞는지 보세요.");
+  if (r.s && (r.s < `${state.year}-03-01` || r.s >= `${state.year + 1}-03-01`)) warn.push(`${state.year}학년도(3월~다음 해 2월)가 아닌 날짜입니다.`);
+  if (r.on) for (const o of state.rows) {
+    if (o === r || !o.on || !r.s || !o.s) continue;
+    const oe = o.e || o.s; if (o.s > e || oe < r.s) continue;
+    if (o.name.trim() && o.name.trim() === r.name.trim()) warn.push('같은 행사가 표에 또 있습니다.');
+    else if (!r.all && !o.all && r.s === o.s && r.st < o.et && o.st < r.et) warn.push(`"${o.name}"과 시각이 겹칩니다.`);
+  }
+  return { err, warn: [...new Set(warn)] };
+}
+
+/* ---------- 화면 ---------- */
+function say(id, text, bad) { $(id).textContent = text; $(id).className = 'msg' + (bad ? ' bad' : ''); }
+function el(tag, props, ...ch) { const n = Object.assign(document.createElement(tag), props); n.append(...ch); return n; }
+const sortRows = () => state.rows.sort((a, b) => (a.s || '9') < (b.s || '9') ? -1 : (a.s || '9') > (b.s || '9') ? 1 : a.st < b.st ? -1 : a.st > b.st ? 1 : 0);
+
+function draw() {
+  const body = $('body'); body.textContent = '';
+  for (const r of state.rows) {
+    if (!showAll && !r.career && !r.on) continue;
+    const tr = el('tr'); tr._row = r;
+    const inp = (k, type, label) => { const i = el('input', { type, ariaLabel: label }); i.dataset.k = k; if (type === 'checkbox') i.checked = r[k]; else i.value = r[k]; return i; };
+    const td = (l, cls, ...c) => { const t = el('td', { className: cls }, ...c); t.dataset.l = l; return t; };
+    const max = i => { i.max = '2099-12-31'; return i; };
+    tr.append(td('넣기', 'c', inp('on', 'checkbox', '넣기')),
+      td('행사명', 'wide', inp('name', 'text', '행사명'), el('div', { className: 'note' })),
+      td('시작일', '', max(inp('s', 'date', '시작일')), el('span', { className: 'day' })),
+      td('종료일', '', max(inp('e', 'date', '종료일')), el('span', { className: 'day' })),
+      td('종일', 'c', inp('all', 'checkbox', '종일')),
+      td('시작 시각', '', inp('st', 'time', '시작 시각')),
+      td('끝 시각', '', inp('et', 'time', '끝 시각')),
+      td('장소', '', inp('place', 'text', '장소')),
+      td('대상', '', inp('who', 'text', '대상')),
+      td('', '', el('button', { className: 'small', type: 'button', textContent: '지우기' })));
+    body.append(tr);
+  }
+  refresh();
+}
+function refresh() {
+  for (const tr of $('body').children) {
+    const r = tr._row, c = check(r), days = tr.querySelectorAll('.day');
+    tr.classList.toggle('off', !r.on);
+    days[0].textContent = weekday(r.s); days[1].textContent = weekday(r.e);
+    tr.querySelector('[data-k=st]').disabled = tr.querySelector('[data-k=et]').disabled = r.all;
+    tr.querySelector('.note').replaceChildren(...(r.on ? c.err.map(t => el('b', { className: 'e', textContent: t })) : []), ...c.warn.map(t => el('b', { className: 'w', textContent: t })));
+  }
+  const on = state.rows.filter(r => r.on), bad = on.filter(r => check(r).err.length).length, rest = state.rows.filter(r => !r.career && !r.on).length;
+  $('count').textContent = state.rows.length ? `넣을 행사 ${on.length}건` + (bad ? `, 고칠 곳이 있는 행사 ${bad}건` : '') : '아직 행사가 없습니다. 1단계에서 파일을 올리거나 직접 적어 주세요.';
+  $('tbl').hidden = !$('body').children.length;
+  $('bAll').hidden = !rest && !showAll;
+  $('bAll').textContent = showAll ? '진로 행사만 보기' : `전체 행사 보기 (다른 행사 ${rest}건)`;
+  $('bUndo').hidden = !undo;
+  $('pre').disabled = !state.preOn;
+  $('preEx').textContent = '예: ' + title({ name: '진로심리검사' });
+  const f = `${state.year}-진로일정.ics`;
+  $('bIcs').textContent = f + ' 받기';
+  document.querySelectorAll('.fname').forEach(n => n.textContent = f);
+  document.querySelectorAll('.cal').forEach(n => n.textContent = `${state.year} 진로`);
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { say('msg5', '이 브라우저에는 저절로 저장되지 않습니다. "작업 저장"을 눌러 파일로 저장해 주세요.', true); } }
+function load(o) {
+  if (!o || !Array.isArray(o.rows)) throw new Error('형식');
+  const str = v => typeof v === 'string' ? v : '', ok = (v, re) => re.test(str(v)) ? v : '';
+  state = { year: o.year >= 2020 && o.year <= 2060 ? Math.floor(o.year) : 2027, preOn: o.preOn !== false, pre: str(o.pre).slice(0, 20) || '[진로]', words: str(o.words) || WORDS,
+    rows: o.rows.filter(r => r && typeof r === 'object').map(r => newRow({ on: !!r.on, career: r.career !== false, all: r.all !== false, name: str(r.name), place: str(r.place), who: str(r.who), note: str(r.note),
+      s: ok(r.s, /^\d{4}-\d\d-\d\d$/), e: ok(r.e, /^\d{4}-\d\d-\d\d$/), st: ok(r.st, /^\d\d:\d\d$/), et: ok(r.et, /^\d\d:\d\d$/) })) };
+}
+function setForm() { $('year').value = state.year; $('preOn').checked = state.preOn; $('pre').value = state.pre; $('words').value = state.words; }
+function give(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type })), a = el('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/* ---------- 캘린더 파일 만들기 ---------- */
+const title = r => (state.preOn && state.pre.trim() ? state.pre.trim() + ' ' : '') + r.name.trim();
+const esc = s => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+// 한 줄은 75바이트까지. 한글이 중간에서 잘리지 않게 글자 단위로 나눈다.
+function fold(line) {
+  const enc = new TextEncoder(); let out = '', len = 0;
+  for (const ch of line) { const n = enc.encode(ch).length; if (len + n > 74) { out += '\r\n '; len = 1; } out += ch; len += n; }
+  return out;
+}
+function hash(s) { let a = 0x811c9dc5, b = 5381; for (const c of new TextEncoder().encode(s)) { a = Math.imul(a ^ c, 16777619) >>> 0; b = (Math.imul(b, 33) + c) >>> 0; } return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0'); }
+function makeIcs(rows, now) {
+  const d = s => s.replace(/-/g, ''), t = s => s.replace(':', '') + '00', stamp = now.toISOString().replace(/[-:]|\.\d+/g, ''), seen = {};
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Career Schedule//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${state.year} 진로`, 'X-WR-TIMEZONE:Asia/Seoul',
+    'BEGIN:VTIMEZONE', 'TZID:Asia/Seoul', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0900', 'TZOFFSETTO:+0900', 'TZNAME:KST', 'END:STANDARD', 'END:VTIMEZONE'];
+  for (const r of rows) {
+    const e = r.e || r.s, base = hash(r.name.trim() + '|' + r.s + '|' + (r.all ? '' : r.st)); seen[base] = (seen[base] || 0) + 1;
+    L.push('BEGIN:VEVENT', `UID:${base}${seen[base] > 1 ? '-' + seen[base] : ''}@career-schedule`, 'DTSTAMP:' + stamp);
+    // 종일 행사의 끝은 "마지막 날의 다음 날"로 적는 것이 캘린더 파일의 규칙이다.
+    if (r.all) L.push('DTSTART;VALUE=DATE:' + d(r.s), 'DTEND;VALUE=DATE:' + d(addDays(e, 1)), 'TRANSP:TRANSPARENT');
+    else L.push(`DTSTART;TZID=Asia/Seoul:${d(r.s)}T${t(r.st)}`, `DTEND;TZID=Asia/Seoul:${d(e)}T${t(r.et)}`);
+    L.push('SUMMARY:' + esc(title(r)));
+    if (r.place.trim()) L.push('LOCATION:' + esc(r.place.trim()));
+    if (r.who.trim()) L.push('DESCRIPTION:' + esc('대상: ' + r.who.trim()));
+    L.push('END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n') + '\r\n';
+}
+
+/* ---------- 단추 ---------- */
+$('bFile').onclick = () => $('file').click();
+$('file').onchange = async e => { const f = e.target.files[0]; await openFile(f); e.target.value = ''; };
+const s1 = $('s1');
+addEventListener('dragover', e => { e.preventDefault(); s1.classList.add('drop'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) s1.classList.remove('drop'); });
+addEventListener('drop', e => { e.preventDefault(); s1.classList.remove('drop'); openFile(e.dataTransfer.files[0]); });
+$('bPaste').onclick = () => { const b = $('pasteBox'); b.hidden = !b.hidden; $('bPaste').setAttribute('aria-expanded', !b.hidden); if (!b.hidden) $('paste').focus(); };
+$('paste').addEventListener('paste', e => {
+  const grids = readHtml(e.clipboardData.getData('text/html') || '').filter(g => g.length);
+  if (grids.length) { e.preventDefault(); take({ grids, lines: [] }, '붙여넣은 표'); }
+});
+$('bRead').onclick = () => {
+  const t = $('paste').value; if (!t.trim()) return say('msg1', '붙여넣은 내용이 없습니다.', true);
+  take(t.includes('\t') ? { grids: [readTsv(t)], lines: [] } : { grids: [], lines: t.split('\n') }, '붙여넣은 내용');
+};
+function addRow() {
+  state.rows.push(newRow({})); draw(); save();
+  const tr = $('body').lastElementChild; tr.scrollIntoView({ block: 'center' }); tr.querySelector('[data-k=name]').focus();
+}
+$('bLine').onclick = $('bAdd').onclick = addRow;
+$('bSort').onclick = () => { sortRows(); draw(); save(); };
+$('bAll').onclick = () => { showAll = !showAll; draw(); };
+$('bClear').onclick = () => { if (!state.rows.length) return; undo = state.rows; state.rows = []; showAll = false; draw(); save(); };
+$('bUndo').onclick = () => { state.rows = undo.concat(state.rows.filter(r => !undo.includes(r))); undo = null; draw(); save(); };
+$('body').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  const tr = e.target.closest('tr'), r = tr._row, old = r.s;
+  r[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  // 하루짜리 행사는 시작일을 바꾸면 종료일도 따라간다.
+  if (k === 's' && r.s && (!r.e || r.e === old)) { r.e = r.s; tr.querySelector('[data-k=e]').value = r.e; }
+  if (['s', 'e', 'st', 'et'].includes(k)) r.note = '';
+  refresh(); save();
+});
+$('body').addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  undo = state.rows.slice(); state.rows.splice(state.rows.indexOf(e.target.closest('tr')._row), 1); draw(); save();
+});
+$('year').oninput = e => { const y = +e.target.value; if (y >= 2020 && y <= 2060) { state.year = Math.floor(y); refresh(); save(); } };
+$('words').oninput = e => { state.words = e.target.value; save(); };
+$('preOn').onchange = e => { state.preOn = e.target.checked; refresh(); save(); };
+$('pre').oninput = e => { state.pre = e.target.value; refresh(); save(); };
+$('bIcs').onclick = () => {
+  const on = state.rows.filter(r => r.on);
+  if (!on.length) return say('msg3', '넣을 행사가 없습니다. 2단계에서 "넣기"를 켜 주세요.', true);
+  const bad = on.filter(r => check(r).err.length);
+  if (bad.length) {
+    say('msg3', `고칠 곳이 있는 행사가 ${bad.length}건 있습니다. 2단계 표의 붉은 글을 보고 고친 뒤 다시 눌러 주세요.`, true);
+    const tr = [...$('body').children].find(t => t._row === bad[0]); if (tr) tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  give(`${state.year}-진로일정.ics`, makeIcs(on, new Date()), 'text/calendar;charset=utf-8');
+  say('msg3', `행사 ${on.length}건을 담았습니다. 종일 ${on.filter(r => r.all).length}건, 시간 지정 ${on.filter(r => !r.all).length}건입니다. 이제 4단계대로 구글 캘린더에 넣으세요.`);
+};
+$('bSave').onclick = () => { give(`${state.year}-진로일정 작업.json`, JSON.stringify(state, null, 1), 'application/json'); say('msg5', '작업 파일을 받았습니다. 외장하드의 이 도구가 있는 폴더에 옮겨 두세요.'); };
+$('bLoad').onclick = () => $('fileJson').click();
+$('fileJson').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const before = state.rows;
+  try { load(JSON.parse(await f.text())); undo = before.length ? before : null; showAll = false; setForm(); draw(); save(); say('msg5', `행사 ${state.rows.length}건을 불러왔습니다.`); }
+  catch (x) { say('msg5', '이 도구에서 저장한 작업 파일이 아닙니다.', true); }
+  e.target.value = '';
+};
+
+try { const s = localStorage.getItem(KEY); if (s) load(JSON.parse(s)); } catch (e) { console.error(e); }
+setForm(); draw();
+</script>
+</body>
+</html>

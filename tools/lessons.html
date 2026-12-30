@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- 아래 한 줄이 인터넷 연결을 모두 막습니다. 파일은 이름만 읽고, 이 PC 밖으로 나가지 않습니다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>차시별 수업 목록표</title>
+<style>
+:root { --ink:#1d2733; --sub:#536071; --line:#cfd6df; --bg:#f4f6f8; --main:#14598c; --soft:#e6f0f8; --bad:#b3261e; --badbg:#fdecea; --warn:#7a4d00; --warnbg:#fff4d6; --ok:#1c6b3c; --okbg:#e5f4ea; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.6 "Pretendard","Malgun Gothic","맑은 고딕",sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
+main { max-width:1500px; margin:0 auto; padding:24px 20px 80px; }
+h1 { font-size:32px; margin:0 0 12px; line-height:1.3; }
+h2 { font-size:25px; margin:0 0 8px; line-height:1.3; }
+section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px; margin-top:20px; }
+.how { background:var(--soft); border-color:#b9d3e6; margin-top:0; }
+.how h2 { font-size:21px; }
+.how ol { margin:0; padding-left:28px; font-size:20px; }
+p { margin:6px 0 12px; }
+.sub { color:var(--sub); font-size:17px; }
+.bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:12px 0; }
+button { font:inherit; font-weight:700; min-height:52px; padding:8px 22px; border:2px solid var(--main); border-radius:10px; background:#fff; color:var(--main); cursor:pointer; }
+button:hover { background:var(--soft); }
+button.go { background:var(--main); color:#fff; }
+button.go:hover { background:#0e4770; }
+button.big { font-size:22px; min-height:64px; padding:10px 30px; }
+button.small { min-height:42px; padding:4px 12px; font-size:16px; border-width:1px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid #f0a202; outline-offset:2px; }
+input, textarea { font:inherit; color:inherit; border:1px solid #98a4b3; border-radius:7px; padding:7px 9px; background:#fff; min-width:0; }
+input[type=checkbox], input[type=radio] { width:28px; height:28px; margin:0; accent-color:var(--main); flex:none; }
+label.line { display:inline-flex; align-items:center; gap:10px; }
+#paste { width:100%; height:200px; }
+.msg { border-radius:9px; padding:12px 16px; margin:12px 0; background:var(--soft); }
+.msg.bad { background:var(--badbg); color:var(--bad); font-weight:700; }
+.msg:empty { display:none; }
+.drop { outline:4px dashed var(--main); outline-offset:-8px; }
+summary { cursor:pointer; font-weight:700; padding:6px 0; }
+.chk { border-radius:9px; padding:10px 16px; margin:8px 0; }
+.chk.ok { background:var(--okbg); color:var(--ok); }
+.chk.warn { background:var(--warnbg); color:var(--warn); }
+.chk.info { background:#eef1f4; }
+.chk b { display:block; }
+.chk .go2 { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.chk button { border-color:currentColor; color:inherit; }
+table.t { width:100%; border-collapse:collapse; table-layout:fixed; }
+.t th { position:sticky; top:0; z-index:1; background:#fff; text-align:left; font-size:16px; color:var(--sub); border-bottom:2px solid var(--line); padding:8px 5px; }
+.t td { border-bottom:1px solid #e6eaef; padding:6px 5px; vertical-align:top; }
+.t tr.first td { border-top:2px solid #8fa0b3; }
+.t tr.pick td { background:var(--okbg); }
+.t tr.flash td { background:#ffe08a; }
+.t textarea { width:100%; display:block; resize:none; overflow:hidden; font-size:17px; line-height:1.45; field-sizing:content; min-height:40px; }
+.t td button { white-space:nowrap; padding:4px 10px; }
+.t .c { text-align:center; padding-top:12px; }
+.t .err { font-size:15px; color:var(--bad); }
+#toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; gap:16px; align-items:center; max-width:92vw; padding:12px 18px; border-radius:12px; background:#1d2733; color:#fff; box-shadow:0 4px 18px rgba(0,0,0,.3); z-index:5; }
+[hidden] { display:none !important; }
+@media (max-width:980px) {
+  .t thead { display:none; }
+  table.t, .t tbody { display:block; }
+  .t tr { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px 10px; border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:12px; }
+  .t tr.pick { background:var(--okbg); }
+  .t td, .t tr.first td { display:block; border:0; padding:2px; }
+  .t .c { text-align:left; padding-top:2px; }
+  .t td::before { content:attr(data-l); display:block; font-size:15px; color:var(--sub); }
+  .t td.w { grid-column:1 / -1; }
+}
+
+/* 인쇄용 화면 */
+#paper { padding:16px; }
+#paper .tools { max-width:210mm; margin:0 auto 14px; }
+#sheet { width:210mm; height:296mm; margin:0 auto; padding:9mm; background:#fff; color:#000; border:1px solid var(--line); }
+#page { height:100%; overflow:hidden; line-height:1.3; }
+#page h1 { font-size:1.6em; text-align:center; margin:0 0 .3em; }
+#page p { margin:0 0 .4em; text-align:right; }
+#page table { width:100%; border-collapse:collapse; }
+#page th, #page td { border:1px solid #666; padding:.16em .4em; text-align:left; }
+#page th { background:#e6f0f8; text-align:center; white-space:nowrap; }
+#page .m { text-align:center; white-space:nowrap; }
+#page tr.first td { border-top:1.6px solid #000; }
+#page tr { break-inside:avoid; }
+#sheet.over, #sheet.over #page { height:auto; overflow:visible; }
+@media print {
+  body { background:#fff; }
+  main, #toast, #paper .tools { display:none !important; }
+  #paper { padding:0; display:block !important; }
+  #sheet { border:0; margin:0; }
+  #sheet.over { width:auto; padding:0; }
+  * { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}
+</style>
+<style id="pageRule">@page { size:A4 portrait; margin:0; }</style>
+</head>
+<body>
+<main id="edit">
+<p id="home" hidden><a href="../tools.html" style="display:inline-block;padding:8px 0;color:var(--main);font-weight:700">← 업무 도구 목록</a></p>
+<h1>차시별 수업 목록표</h1>
+
+<section class="how">
+  <h2>이렇게 쓰세요</h2>
+  <ol>
+    <li>수업 파일을 한꺼번에 고릅니다. 이름에서 차시와 쪽수를 뽑아 표로 만듭니다.</li>
+    <li>차시마다 쓸 판을 체크하고, 빈칸을 채웁니다.</li>
+    <li>엑셀로 받거나 한 장으로 인쇄합니다.</li>
+  </ol>
+</section>
+
+<section id="s1">
+  <h2>1단계. 파일 이름 넣기</h2>
+  <p class="sub">파일의 이름만 읽습니다. 브라우저가 "업로드할까요?"라고 물어도 실제로는 어디에도 보내지 않습니다.</p>
+  <div class="bar">
+    <button class="go big" id="bFolder">폴더째 고르기</button>
+    <button class="big" id="bFiles">파일 고르기</button>
+    <button class="big" id="bPaste" aria-expanded="false" aria-controls="pasteBox">이름 붙여넣기</button>
+  </div>
+  <input type="file" id="folder" webkitdirectory multiple hidden>
+  <input type="file" id="files" multiple hidden>
+  <div id="pasteBox" hidden>
+    <label for="paste">한 줄에 파일 이름 하나씩 넣으세요. 파일 탐색기에서 파일을 모두 고르고 <b>Ctrl + Shift + C</b>를 누른 뒤, 아래 칸에서 <b>Ctrl + V</b>를 눌러도 됩니다.</label>
+    <textarea id="paste"></textarea>
+    <div class="bar"><button class="go" id="bRead">붙여넣은 이름 읽기</button></div>
+  </div>
+  <div class="msg" id="msg1" role="status"></div>
+</section>
+
+<section>
+  <h2>2단계. 자동 확인</h2>
+  <div class="bar"><label class="line">있어야 할 파일 수 <input id="want" inputmode="numeric" maxlength="4" style="width:90px"></label></div>
+  <div id="checks" role="status"></div>
+</section>
+
+<section id="s3">
+  <h2>3단계. 목록표</h2>
+  <p id="count"></p>
+  <div class="bar">
+    <button id="bSort">차시 순 정렬</button>
+    <button id="bPick" aria-pressed="false">고른 판만 보기</button>
+    <button id="bAdd">+ 행 추가</button>
+    <button id="bClear">표 비우기</button>
+  </div>
+  <p class="sub">칸을 누르면 바로 고칠 수 있습니다. Enter를 누르면 아래 칸으로 갑니다. 차시는 <b>1-2</b>처럼 "단원-차시"로 적습니다. 한 차시에 여러 개를 골라도 됩니다.</p>
+  <table class="t" id="tbl">
+    <thead><tr><th style="width:84px">차시</th><th style="width:84px">쪽수</th><th>활동</th><th style="width:76px">고른 판</th><th>파일명</th><th style="width:170px">비고</th><th style="width:82px"></th></tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+</section>
+
+<section>
+  <h2>4단계. 엑셀과 인쇄</h2>
+  <div class="bar"><button class="go big" id="bXlsx">엑셀로 받기</button><button class="big" id="bPrint">인쇄용 화면 보기</button></div>
+  <h2 style="margin-top:26px;font-size:22px">집과 학교에서 이어 쓰기</h2>
+  <p class="sub">고친 내용은 이 PC의 브라우저에 저절로 저장됩니다. 다른 PC에서 이어 쓰려면 파일로 저장해 외장하드에 두고, 그 PC에서 불러오세요. 불러오면 지금 표가 그 파일의 표로 바뀝니다.</p>
+  <div class="bar"><button id="bSave">작업 저장</button><button id="bLoad">불러오기</button></div>
+  <input type="file" id="json" accept=".json" hidden>
+  <div class="msg" id="msg4" role="status"></div>
+</section>
+</main>
+
+<div id="toast" role="status" hidden><span></span><button class="small" id="bUndo">되돌리기</button></div>
+
+<div id="paper" hidden>
+  <div class="tools">
+    <div class="bar"><button class="go big" id="bGo">인쇄하기</button><button class="big" id="bBack">돌아가기</button></div>
+    <div class="bar">
+      <label class="line"><input type="radio" name="what" value="pick" id="wPick"> 고른 판만</label>
+      <label class="line"><input type="radio" name="what" value="all" id="wAll"> 전체</label>
+      <label class="line"><input type="checkbox" id="wFile" checked> 파일명도 인쇄</label>
+    </div>
+    <p class="sub">인쇄 창에서 용지는 A4, 배율은 100%(기본값)로 두세요.</p>
+    <div class="msg" id="msgP" role="status"></div>
+  </div>
+  <div id="sheet"><div id="page"></div></div>
+</div>
+
+<script>
+'use strict';
+document.getElementById('home').hidden = !location.protocol.startsWith('http'); // 세븐일레븐 플랜에서 열었을 때만 보입니다
+const $ = id => document.getElementById(id);
+const KEY = 'tofu-lesson-list-v1';
+let state = { at: 0, want: 70, skip: [], rows: [] }, onlyPick = false, undo = null, hideAt = 0;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const row = o => ({ id: uid(), l: '', p: '', a: '', pick: false, f: '', n: '', ...o });
+
+/* ---------- 파일 이름 읽기 ---------- */
+const baseOf = f => f.replace(/\.[A-Za-z0-9]{1,5}$/, '');
+function readName(f) {
+  let t = baseOf(f).trim(), l = '', p = ''; const notes = [];
+  const ing = /^\(\s*수정\s*중\s*\)\s*/.exec(t);
+  if (ing) { notes.push('수정 중'); t = t.slice(ing[0].length); }
+  // 앞의 "1-2)"는 단원과 차시. 없으면 앞의 "(5차시)"나 "5차시"를 쓴다.
+  const a = /^(\d{1,2})\s*-\s*(\d{1,2})\s*[).]\s*/.exec(t), b = /^\(?\s*(\d{1,2})\s*차시\s*\)?\s*/.exec(t);
+  if (a) { l = +a[1] + '-' + +a[2]; t = t.slice(a[0].length); }
+  else if (b) { l = String(+b[1]); t = t.slice(b[0].length); }
+  // 이름 중간의 차시는 앞 번호와 뜻이 달라 비고로 옮긴다.
+  t = t.replace(/\d{1,2}\s*(?:[~\-]\s*\d{1,2}\s*)?차시/g, m => { notes.push(m.replace(/\s/g, '')); return ''; });
+  const P = '(?:교과서\\s*)?(\\d{1,3}(?:\\s*[~\\-]\\s*\\d{1,3})?)\\s*쪽';
+  const m = new RegExp(P).exec(t); if (m) p = m[1].replace(/\s/g, '').replace('-', '~');
+  t = t.replace(new RegExp('\\(\\s*' + P + '\\s*\\)', 'g'), ' ')
+    .replace(new RegExp('(\\s*\\+\\s*)?' + P + '(\\s*\\+\\s*)?', 'g'), (all, x, n, y) => x && y ? ' + ' : ' ');
+  t = t.replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').split(/(?:^|\s)-(?=\s|$)/).map(s => s.trim()).filter(Boolean).join(' - ');
+  return row({ l, p, a: t, f, n: notes.join(', ') });
+}
+const same = f => f.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+const junk = f => /^(~\$|\.)|^(thumbs\.db|desktop\.ini)$|\.(tmp|lnk)$/i.test(f);
+function addNames(list, extra) {
+  const names = list.map(f => f.normalize('NFC').trim()).filter(Boolean), good = names.filter(f => !junk(f));
+  if (!good.length) return say('msg1', '읽을 파일 이름이 없습니다.', true);
+  // 이미 표에 있는 이름은 건너뛴다. 한 번에 넣은 것 안에서 겹친 이름은 남겨 중복으로 알린다.
+  const have = {}; state.rows.forEach(r => { if (r.f) have[same(r.f)] = (have[same(r.f)] || 0) + 1; });
+  let skip = 0; const fresh = [];
+  for (const f of good) { const k = same(f); if (have[k]) { have[k]--; skip++; } else fresh.push(readName(f)); }
+  state.rows.push(...fresh); sortRows(); onlyPick = false; touch(); draw();
+  say('msg1', `파일 이름 ${good.length}개를 읽어 ${fresh.length}개를 표에 넣었습니다.` + (skip ? ` 이미 있던 ${skip}개는 그대로 두었습니다.` : '') +
+    (fresh.length ? ` 새로 넣은 것 가운데 차시 ${fresh.filter(r => r.l).length}개, 쪽수 ${fresh.filter(r => r.p).length}개를 채웠습니다.` : '') + (names.length > good.length ? ` 임시 파일 ${names.length - good.length}개는 뺐습니다.` : '') + (extra || ''));
+}
+
+/* ---------- 차시 ---------- */
+// "1-2", "1-2~3", "5"를 읽는다. u는 단원, from~to는 차시.
+function lesson(s) {
+  const m = /^(?:(\d{1,2})-)?(\d{1,2})(?:~(\d{1,2}))?$/.exec(s.replace(/\s/g, '').replace(/[–—]/g, '-').replace(/[∼～〜]/g, '~').replace(/\)$/, ''));
+  return m ? { u: m[1] === undefined ? -1 : +m[1], from: +m[2], to: Math.max(+m[2], +(m[3] || m[2])) } : null;
+}
+const nameL = (u, c) => u < 0 ? c + '차시' : u + '-' + c;
+const firstNum = s => { const m = /\d+/.exec(s); return m ? +m[0] : 9999; };
+const coll = new Intl.Collator('ko', { numeric: true });
+function sortRows() {
+  const k = r => { const l = lesson(r.l); return l ? [l.u, l.from, l.to] : [9999, 0, 0]; };
+  state.rows = state.rows.map(r => [k(r), r]).sort(([a, x], [b, y]) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || firstNum(x.p) - firstNum(y.p) || coll.compare(x.f || x.a, y.f || y.a)).map(v => v[1]);
+}
+
+/* ---------- 자동 확인 ---------- */
+function groups(key) { const m = new Map(); for (const r of state.rows) { const k = key(r); if (k) m.set(k, [...(m.get(k) || []), r]); } return m; }
+function inspect() {
+  const out = [], add = (kind, title, items = []) => out.push({ kind, title, items }), rows = state.rows;
+  const n = rows.filter(r => r.f.trim()).length, d = n - state.want;
+  add(d ? 'warn' : 'ok', d ? `파일이 ${n}개입니다. ${state.want}개보다 ${Math.abs(d)}개 ${d < 0 ? '모자랍니다' : '많습니다'}.` : `파일이 ${n}개로 맞습니다.`);
+
+  const dup = [...groups(r => same(r.f)).values()].filter(g => g.length > 1);
+  add(dup.length ? 'warn' : 'ok', dup.length ? `중복된 파일명이 ${dup.length}가지 있습니다.` : '중복된 파일명이 없습니다.', dup.map(g => ({ t: `${g[0].f} (${g.length}개)`, r: g[1] })));
+
+  const units = new Map();
+  for (const r of rows) { const l = lesson(r.l); if (l) { const s = units.get(l.u) || new Set(); for (let i = l.from; i <= l.to; i++) s.add(i); units.set(l.u, s); } }
+  const gaps = [], us = [...units.keys()].filter(u => u >= 0);
+  if (us.length) for (let u = Math.min(1, ...us); u < Math.max(...us); u++) if (!units.has(u)) gaps.push(u + '단원 전체');
+  for (const [u, s] of [...units].sort((a, b) => a[0] - b[0])) for (let i = Math.min(1, ...s); i < Math.max(...s); i++) if (!s.has(i)) gaps.push(nameL(u, i));
+  const miss = gaps.filter(g => !state.skip.includes(g)), kept = gaps.filter(g => state.skip.includes(g));
+  if (units.size) add(miss.length ? 'warn' : 'ok', miss.length ? `빠진 차시: ${miss.join(', ')}. 일부러 비웠다면 아래 단추를 누르세요.` : '빠진 차시가 없습니다.' + (kept.length ? ` (원래 없음: ${kept.join(', ')})` : ''), miss.map(g => ({ t: `${g} 원래 없음`, skip: g })).concat(kept.map(g => ({ t: `${g} 다시 알리기`, unskip: g }))));
+
+  const bad = rows.filter(r => r.l.trim() && !lesson(r.l));
+  if (bad.length) add('warn', `차시를 읽을 수 없는 행이 ${bad.length}개 있습니다. "1-2"처럼 적어 주세요.`, bad.map(r => ({ t: r.l, r })));
+  const none = rows.filter(r => !r.l.trim());
+  if (none.length) add('info', `차시가 비어 있는 행이 ${none.length}개 있습니다. 아는 차시가 있으면 채워 주세요.`, none.map(r => ({ t: r.a || r.f || '빈 행', r })));
+
+  const by = groups(r => { const l = lesson(r.l); return l && nameL(l.u, l.from) + (l.to > l.from ? '~' + l.to : ''); }), left = [...by].filter(([, g]) => !g.some(r => r.pick));
+  if (by.size) add(left.length ? 'info' : 'ok', left.length ? `아직 판을 고르지 않은 차시가 ${by.size}개 가운데 ${left.length}개 있습니다.` : '모든 차시의 판을 골랐습니다.', left.map(([k, g]) => ({ t: k, r: g[0] })));
+
+  const ext = [...groups(r => r.f && same(baseOf(r.f).replace(/\s+\(\d+\)$|\s*-\s*복사본.*$/, ''))).values()].filter(g => new Set(g.map(r => same(r.f))).size > 1);
+  if (ext.length) add('info', '이름은 같고 형식이나 사본 표시만 다른 파일이 있습니다.', ext.map(g => ({ t: g.map(r => r.f).join(' / '), r: g[0] })));
+  const act = [...groups(r => r.f && r.l && same(baseOf(r.f).replace(/^\s*\d+\s*-\s*\d+\s*\)\s*/, ''))).values()].filter(g => new Set(g.map(r => r.l)).size > 1);
+  if (act.length) add('info', '내용 이름은 같은데 차시가 다른 파일이 있습니다. 한쪽만 써도 되는지 보세요.', act.map(g => ({ t: g.map(r => r.l).join(', ') + ' ' + g[0].a, r: g[0] })));
+  return out;
+}
+function drawChecks() {
+  const box = $('checks'); box.textContent = '';
+  if (!state.rows.length) { box.append(el('p', { className: 'sub', textContent: '파일 이름을 넣으면 개수, 중복, 빠진 차시를 알려 줍니다.' })); return; }
+  for (const c of inspect()) {
+    const d = el('div', { className: 'chk ' + c.kind }, el('b', { textContent: c.title }));
+    if (c.items.length) {
+      const g = el('div', { className: 'go2' });
+      for (const i of c.items) {
+        const b = el('button', { type: 'button', className: 'small', textContent: i.t });
+        b.onclick = i.r ? () => jump(i.r) : () => { state.skip = i.skip ? [...state.skip, i.skip] : state.skip.filter(s => s !== i.unskip); touch(); drawChecks(); };
+        g.append(b);
+      }
+      d.append(g);
+    }
+    box.append(d);
+  }
+}
+function jump(r) {
+  if (onlyPick && !r.pick) { onlyPick = false; draw(); }
+  const tr = [...$('body').children].find(t => t._row === r); if (!tr) return;
+  tr.scrollIntoView({ block: 'center' }); tr.classList.add('flash'); setTimeout(() => tr.classList.remove('flash'), 1800);
+  tr.querySelector('textarea').focus({ preventScroll: true });
+}
+
+/* ---------- 화면 ---------- */
+function el(tag, props, ...ch) { const n = Object.assign(document.createElement(tag), props); n.append(...ch); return n; }
+function say(id, text, bad) { $(id).textContent = text; $(id).className = 'msg' + (bad ? ' bad' : ''); }
+const FIT = CSS.supports('field-sizing', 'content');
+const grow = t => { if (!FIT) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; } };
+function draw() {
+  const body = $('body'); body.textContent = '';
+  for (const r of state.rows) {
+    if (onlyPick && !r.pick) continue;
+    const box = (k, label) => { const t = el('textarea', { rows: 1, value: r[k], ariaLabel: label, spellcheck: false }); t.dataset.k = k; return t; };
+    const td = (label, cls, ...c) => { const t = el('td', { className: cls }, ...c); t.dataset.l = label; return t; };
+    const c = el('input', { type: 'checkbox', checked: r.pick, ariaLabel: '고른 판' }); c.dataset.k = 'pick';
+    const tr = el('tr', {}, td('차시', '', box('l', '차시'), el('div', { className: 'err' })), td('쪽수', '', box('p', '쪽수')), td('활동', 'w', box('a', '활동')), td('고른 판', 'c', c), td('파일명', 'w', box('f', '파일명')), td('비고', 'w', box('n', '비고')), td('', '', el('button', { type: 'button', className: 'small', textContent: '지우기' })));
+    tr._row = r; body.append(tr);
+  }
+  if (!FIT) body.querySelectorAll('textarea').forEach(grow);
+  $('want').value = state.want;
+  $('tbl').hidden = !body.children.length;
+  refresh(); toast();
+}
+function refresh() {
+  let prev = null;
+  for (const tr of $('body').children) {
+    const r = tr._row; tr.classList.toggle('first', prev !== null && prev !== r.l); tr.classList.toggle('pick', r.pick); prev = r.l;
+    tr.querySelector('.err').textContent = r.l.trim() && !lesson(r.l) ? '1-2처럼' : '';
+  }
+  const p = state.rows.filter(r => r.pick).length;
+  $('count').textContent = state.rows.length ? `모두 ${state.rows.length}행이고, 고른 판은 ${p}개입니다.` : '아직 표가 비어 있습니다. 1단계에서 파일을 고르거나 행을 추가해 주세요.';
+  $('bPick').textContent = onlyPick ? '전체 보기' : '고른 판만 보기'; $('bPick').setAttribute('aria-pressed', onlyPick);
+  drawChecks();
+}
+function toast() {
+  clearTimeout(hideAt); $('toast').hidden = !undo;
+  if (undo) { $('toast').firstChild.textContent = undo.text; hideAt = setTimeout(() => { undo = null; $('toast').hidden = true; }, 20000); }
+}
+const pack = () => JSON.stringify({ app: '차시별수업목록', ...state }, null, 1);
+function store() { try { localStorage.setItem(KEY, pack()); } catch (e) { say('msg4', '이 브라우저에는 저절로 저장되지 않습니다. "작업 저장"을 눌러 파일로 저장해 주세요.', true); } }
+function touch() { state.at = Date.now(); store(); }
+function read(o) {
+  if (!o || o.app !== '차시별수업목록' || !Array.isArray(o.rows)) throw new Error('형식');
+  const s = v => typeof v === 'string' ? v.slice(0, 500) : '';
+  return { at: +o.at || 0, want: Number.isInteger(o.want) && o.want >= 0 && o.want <= 9999 ? o.want : 70, skip: (Array.isArray(o.skip) ? o.skip : []).filter(x => typeof x === 'string'),
+    rows: o.rows.filter(r => r && typeof r === 'object').map(r => row({ l: s(r.l), p: s(r.p), a: s(r.a), pick: !!r.pick, f: s(r.f), n: s(r.n) })) };
+}
+
+/* ---------- 인쇄용 화면 ---------- */
+function paper() {
+  const pick = $('wPick').checked, file = $('wFile').checked, rows = state.rows.filter(r => !pick || r.pick), pg = $('page'), sh = $('sheet');
+  sh.className = ''; pg.textContent = ''; $('pageRule').textContent = '@page { size:A4 portrait; margin:0; }';
+  pg.append(el('h1', { textContent: '차시별 수업 목록표' + (pick ? '(고른 판)' : '') }), el('p', { textContent: `모두 ${rows.length}개` }));
+  const head = ['차시', '쪽수', '활동', ...(pick ? [] : ['고른 판']), ...(file ? ['파일명'] : []), '비고'], tb = el('table');
+  tb.append(el('thead', {}, el('tr', {}, ...head.map(h => el('th', { textContent: h })))));
+  const bd = el('tbody'); let prev = null;
+  for (const r of rows) {
+    const c = (t, m) => el('td', { textContent: t, className: m ? 'm' : '' });
+    bd.append(el('tr', { className: prev !== null && prev !== r.l ? 'first' : '' }, c(r.l, 1), c(r.p, 1), c(r.a), ...(pick ? [] : [c(r.pick ? '●' : '', 1)]), ...(file ? [c(r.f)] : []), c(r.n))); prev = r.l;
+  }
+  tb.append(bd); pg.append(tb);
+  // 한 장에 들어갈 때까지 글씨를 줄인다.
+  let pt = 13; const set = () => { pg.style.fontSize = pt + 'pt'; }, over = () => pg.scrollHeight > pg.clientHeight + 1 || pg.scrollWidth > pg.clientWidth + 1; set();
+  while (over() && pt > 5.5) { pt -= .25; set(); }
+  const tip = file ? ' "파일명도 인쇄"를 끄면 글씨가 커집니다.' : '';
+  if (!rows.length) say('msgP', pick ? '고른 판이 없습니다. 돌아가서 표에서 고르거나 "전체"를 고르세요.' : '표가 비어 있습니다.', true);
+  else if (over()) { pt = 9; set(); sh.className = 'over'; $('pageRule').textContent = '@page { size:A4 portrait; margin:10mm; }'; say('msgP', '행이 많아 한 장에 들어가지 않습니다. 여러 장으로 인쇄합니다.' + tip, true); }
+  else say('msgP', pt < 8 ? `한 장에 맞추느라 글씨가 작습니다(${pt}포인트).` + tip : '');
+}
+function openPaper() { const any = state.rows.some(r => r.pick); $('wPick').checked = any; $('wAll').checked = !any; $('edit').hidden = true; $('paper').hidden = false; paper(); scrollTo(0, 0); }
+$('bPrint').onclick = openPaper; $('bGo').onclick = () => print();
+$('bBack').onclick = () => { $('paper').hidden = true; $('edit').hidden = false; $('bPrint').scrollIntoView({ block: 'center' }); };
+$('wPick').onchange = $('wAll').onchange = $('wFile').onchange = paper;
+addEventListener('beforeprint', () => { if ($('paper').hidden) openPaper(); });
+
+/* ---------- 엑셀 파일 만들기 ---------- */
+const crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], dir = []; let at = 0, dirLen = 0;
+  for (const [name, text] of files) {
+    const n = enc.encode(name), b = enc.encode(text); let c = ~0; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); c = ~c >>> 0;
+    const head = (sig, extra) => { const v = new DataView(new ArrayBuffer(extra ? 46 : 30)); let p = 0; const w = (x, s) => { s === 4 ? v.setUint32(p, x, true) : v.setUint16(p, x, true); p += s; };
+      w(sig, 4); if (extra) w(20, 2); w(20, 2); w(0x800, 2); w(0, 2); w(0, 2); w(0x5c21, 2); w(c, 4); w(b.length, 4); w(b.length, 4); w(n.length, 2); w(0, 2);
+      if (extra) { w(0, 2); w(0, 2); w(0, 2); w(0, 4); w(at, 4); } return new Uint8Array(v.buffer); };
+    dir.push(head(0x02014b50, true), n); dirLen += 46 + n.length;
+    parts.push(head(0x04034b50, false), n, b); at += 30 + n.length + b.length;
+  }
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, dirLen, true); e.setUint32(16, at, true);
+  return new Blob([...parts, ...dir, e.buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xml = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function makeXlsx() {
+  const cell = (c, r, v, s) => /^[1-9]\d{0,3}$/.test(v) && c === 'B' ? `<c r="${c}${r}" s="${s}"><v>${v}</v></c>` : `<c r="${c}${r}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+  const line = (r, v, s) => `<row r="${r}"${r === 1 ? ' ht="26" customHeight="1"' : ''}>${v.map((x, i) => cell('ABCDEF'[i], r, x, s[i])).join('')}</row>`;
+  const body = line(1, ['차시', '쪽수', '활동', '고른 판', '파일명', '비고'], [1, 1, 1, 1, 1, 1]) + state.rows.map((r, i) => line(i + 2, [r.l.trim(), r.p.trim(), r.a, r.pick ? '●' : '', r.f, r.n], r.pick ? [5, 5, 4, 5, 4, 4] : [3, 3, 2, 3, 2, 2])).join('');
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/', A = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const side = ['left', 'right', 'top', 'bottom'].map(s => `<${s} style="thin"><color rgb="FF999999"/></${s}>`).join('');
+  const xf = (f, fi, h) => `<xf numFmtId="0" fontId="${f}" fillId="${fi}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center" wrapText="1"/></xf>`;
+  const font = b => `<font>${b ? '<b/>' : ''}<sz val="11"/><name val="맑은 고딕"/></font>`, solid = c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/></patternFill></fill>`, last = Math.max(state.rows.length + 1, 2);
+  return zip([
+    ['[Content_Types].xml', `${X}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${A}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${A}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${A}styles+xml"/></Types>`],
+    ['_rels/.rels', `${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="수업 목록표" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'수업 목록표'!$A$1:$F$${last}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'수업 목록표'!$1:$1</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `${X}<styleSheet xmlns="${M}"><fonts count="2">${font()}${font(1)}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${solid('FFDCE9F4')}${solid('FFE5F4EA')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(1, 2, 'center')}${xf(0, 0, 'left')}${xf(0, 0, 'center')}${xf(0, 3, 'left')}${xf(0, 3, 'center')}</cellXfs></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', `${X}<worksheet xmlns="${M}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${[8, 8, 52, 10, 72, 20].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><autoFilter ref="A1:F${last}"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`]
+  ]);
+}
+function give(name, blob) {
+  const url = URL.createObjectURL(blob), a = el('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+$('bXlsx').onclick = () => {
+  if (!state.rows.length) return say('msg4', '표가 비어 있습니다. 1단계에서 파일 이름을 먼저 넣어 주세요.', true);
+  give(`차시별 수업 목록표(${today()}).xlsx`, makeXlsx()); say('msg4', `${state.rows.length}행을 엑셀 파일로 받았습니다. 보통 다운로드 폴더에 있습니다.`);
+};
+
+/* ---------- 단추 ---------- */
+$('bFolder').onclick = () => $('folder').click();
+$('bFiles').onclick = () => $('files').click();
+$('files').onchange = e => { addNames([...e.target.files].map(f => f.name)); e.target.value = ''; };
+$('folder').onchange = e => {
+  const fs = [...e.target.files], deep = fs.filter(f => f.webkitRelativePath.split('/').length > 2).length;
+  addNames(fs.map(f => f.name), deep ? ` 안쪽 폴더의 파일 ${deep}개도 들어 있습니다.` : ''); e.target.value = '';
+};
+$('bPaste').onclick = () => { const b = $('pasteBox'); b.hidden = !b.hidden; $('bPaste').setAttribute('aria-expanded', !b.hidden); if (!b.hidden) $('paste').focus(); };
+$('bRead').onclick = () => addNames($('paste').value.split(/\r?\n/).map(s => s.trim().replace(/^"|"$/g, '').replace(/^.*[\\/]/, '')));
+addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); $('s1').classList.add('drop'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) $('s1').classList.remove('drop'); });
+addEventListener('drop', e => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault(); $('s1').classList.remove('drop');
+  const it = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (it.some(x => x.isDirectory)) return say('msg1', '폴더는 "폴더째 고르기"로 넣어 주세요.', true);
+  addNames([...e.dataTransfer.files].map(f => f.name));
+});
+$('want').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.value) { state.want = +e.target.value; touch(); drawChecks(); } };
+$('bSort').onclick = () => { sortRows(); touch(); draw(); };
+$('bPick').onclick = () => { onlyPick = !onlyPick; draw(); };
+$('bAdd').onclick = () => { onlyPick = false; state.rows.push(row({})); touch(); draw(); const tr = $('body').lastElementChild; tr.scrollIntoView({ block: 'center' }); tr.querySelector('textarea').focus(); };
+$('bClear').onclick = () => { if (!state.rows.length) return; const old = state.rows; undo = { text: `${old.length}행을 모두 지웠습니다.`, run() { state.rows = old.concat(state.rows); } }; state.rows = []; onlyPick = false; touch(); draw(); };
+$('bUndo').onclick = () => { if (undo) undo.run(); undo = null; touch(); draw(); };
+$('body').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return; const r = e.target.closest('tr')._row;
+  if (k === 'pick') r.pick = e.target.checked;
+  else { if (/[\r\n]/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*[\r\n]+\s*/g, ' '); r[k] = e.target.value; grow(e.target); }
+  touch(); refresh();
+});
+$('body').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.target.tagName !== 'TEXTAREA') return;
+  e.preventDefault(); const tr = e.target.closest('tr')[e.shiftKey ? 'previousElementSibling' : 'nextElementSibling'];
+  if (tr) { const t = tr.querySelector(`[data-k=${e.target.dataset.k}]`); t.focus(); t.select(); }
+});
+$('body').addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  const r = e.target.closest('tr')._row, at = state.rows.indexOf(r);
+  undo = { text: `"${(r.f || r.a || '빈 행').slice(0, 40)}" 행을 지웠습니다.`, run() { state.rows.splice(at, 0, r); } };
+  state.rows.splice(at, 1); touch(); draw();
+});
+$('bSave').onclick = () => { give(`차시별 수업 목록표 작업(${today()}).json`, new Blob([pack()], { type: 'application/json' })); say('msg4', '작업 파일을 받았습니다. 외장하드의 이 도구가 있는 폴더에 옮겨 두세요.'); };
+$('bLoad').onclick = () => $('json').click();
+$('json').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const o = read(JSON.parse(await f.text())), old = state, when = t => new Date(t).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
+    const late = old.rows.length && old.at > o.at; state = o; onlyPick = false;
+    undo = old.rows.length ? { text: '표를 불러온 것으로 바꿨습니다.', run() { state = old; } } : null; store(); draw();
+    say('msg4', `${o.rows.length}행을 불러왔습니다.` + (late ? ` 불러온 파일(${when(o.at)})이 이 PC에 있던 표(${when(old.at)})보다 오래됐습니다. 잘못 불러왔다면 아래 "되돌리기"를 누르세요.` : ''), late);
+  } catch (x) { console.error(x); say('msg4', '이 도구에서 저장한 작업 파일이 아닙니다.', true); }
+  e.target.value = '';
+};
+// 같은 표를 두 창에서 열었을 때 한쪽에서 고친 내용을 받는다.
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { state = read(JSON.parse(e.newValue)); undo = null; draw(); } catch (x) { console.error(x); } });
+
+try { const s = localStorage.getItem(KEY); if (s) state = read(JSON.parse(s)); } catch (e) { console.error(e); }
+draw();
+</script>
+</body>
+</html>

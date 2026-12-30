@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- 아래 한 줄이 인터넷 연결을 모두 막습니다. 적은 내용은 이 PC 밖으로 나가지 않습니다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>행사 점검표</title>
+<style>
+:root { --ink:#1d2733; --sub:#536071; --line:#cfd6df; --bg:#f4f6f8; --main:#14598c; --soft:#e6f0f8; --bad:#b3261e; --badbg:#fdecea; --warn:#7a4d00; --warnbg:#fff4d6; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.6 "Pretendard","Malgun Gothic","맑은 고딕",sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
+main { max-width:1100px; margin:0 auto; padding:24px 20px 80px; }
+h1 { font-size:32px; margin:0 0 12px; line-height:1.3; }
+h2 { font-size:25px; margin:0 0 8px; line-height:1.3; }
+section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px; margin-top:20px; }
+.how { background:var(--soft); border-color:#b9d3e6; margin-top:0; }
+.how h2 { font-size:21px; }
+.how ol { margin:0; padding-left:28px; font-size:20px; }
+p { margin:6px 0 12px; }
+.sub { color:var(--sub); font-size:17px; }
+.bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:12px 0; }
+button { font:inherit; font-weight:700; min-height:52px; padding:8px 22px; border:2px solid var(--main); border-radius:10px; background:#fff; color:var(--main); cursor:pointer; }
+button:hover { background:var(--soft); }
+button.go { background:var(--main); color:#fff; }
+button.go:hover { background:#0e4770; }
+button.big { font-size:22px; min-height:64px; padding:10px 30px; }
+button.small { min-height:44px; min-width:44px; padding:4px 12px; font-size:16px; border-width:1px; }
+button:disabled { opacity:.35; cursor:default; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline:3px solid #f0a202; outline-offset:2px; }
+input { font:inherit; color:inherit; border:1px solid #98a4b3; border-radius:7px; padding:8px 10px; background:#fff; min-width:0; }
+input[type=checkbox] { width:30px; height:30px; margin:0; flex:none; accent-color:var(--main); }
+.msg { border-radius:9px; padding:12px 16px; margin:12px 0; background:var(--soft); }
+.msg.bad { background:var(--badbg); color:var(--bad); font-weight:700; }
+.msg:empty { display:none; }
+#events { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
+#events button { text-align:left; line-height:1.4; border-color:var(--line); color:var(--ink); }
+#events button[aria-pressed=true] { border-color:var(--main); background:var(--soft); }
+#events small { display:block; font-weight:400; color:var(--sub); font-size:16px; }
+.info { display:grid; grid-template-columns:2fr 1fr; gap:14px 18px; }
+.info label { display:block; font-weight:700; }
+.info input { width:100%; font-size:20px; font-weight:400; }
+.info .two { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.zone > h3 { font-size:22px; margin:24px 0 4px; padding:6px 14px; background:var(--main); color:#fff; border-radius:8px; }
+.time { padding:12px 0 6px; }
+.time h4 { font-size:20px; margin:0 0 4px; }
+.time h4 span { font-weight:400; color:var(--sub); font-size:17px; margin-left:8px; }
+.flag { display:inline-block; background:var(--warnbg); color:var(--warn); border-radius:6px; padding:2px 10px; font-size:16px; margin-bottom:4px; }
+.item { display:flex; align-items:center; gap:10px; padding:5px 0; border-bottom:1px solid #e6eaef; }
+.item .t { flex:1; border-color:transparent; font-size:19px; }
+.item .t:hover, .item .t:focus { border-color:#98a4b3; }
+.item.done .t { color:var(--sub); text-decoration:line-through; }
+.hint { color:var(--main); font-size:16px; max-width:230px; }
+.add { display:flex; gap:10px; margin-top:8px; }
+.add input { flex:1; }
+summary { cursor:pointer; font-weight:700; padding:6px 0; }
+#toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; gap:16px; align-items:center; max-width:92vw; padding:12px 18px; border-radius:12px; background:#1d2733; color:#fff; box-shadow:0 4px 18px rgba(0,0,0,.3); }
+[hidden] { display:none !important; }
+@media (max-width:640px) { .info { grid-template-columns:1fr; } .item { flex-wrap:wrap; } .item .t { flex:1 1 70%; } .hint { max-width:none; } }
+
+/* 인쇄용 화면 */
+#paper { padding:16px; }
+#paper .tools { max-width:210mm; margin:0 auto 14px; }
+#sheet { width:210mm; height:296mm; margin:0 auto; padding:11mm 12mm; background:#fff; border:1px solid var(--line); color:#000; line-height:1.4; display:flex; flex-direction:column; overflow:hidden; }
+#sheet.over { height:auto; min-height:296mm; overflow:visible; }
+#sheet h1 { font-size:1.75em; text-align:center; margin:0 0 .5em; }
+#sheet table { width:100%; border-collapse:collapse; table-layout:fixed; }
+#sheet .i { margin-bottom:.8em; }
+#sheet .i th { background:#e8edf2; width:11%; }
+#sheet .i th, #sheet .i td { border:1px solid #555; padding:.3em .5em; text-align:left; }
+#sheet h2 { font-size:1.15em; margin:0; padding:.2em .6em; background:#14598c; color:#fff; }
+#sheet .z { margin-bottom:.8em; break-inside:avoid; }
+#sheet .z td { border:1px solid #555; vertical-align:top; padding:.4em .6em .5em; }
+#sheet .z b { display:block; border-bottom:1px solid #999; margin-bottom:.25em; padding-bottom:.15em; }
+#sheet .z b span { font-weight:400; font-size:.88em; }
+#sheet .z div { display:flex; gap:.45em; padding:.16em 0; }
+#sheet .z i { font-style:normal; flex:none; width:1.05em; height:1.05em; margin-top:.17em; border:1.2px solid #000; border-radius:2px; line-height:.95em; text-align:center; font-weight:700; }
+#sheet .z small { font-size:.85em; color:#333; }
+#sheet .m { flex:1; min-height:4em; border:1px solid #555; padding:.3em .6em; }
+@page { size:A4 portrait; margin:0; }
+@media print {
+  body { background:#fff; }
+  main, #toast, #paper .tools { display:none !important; }
+  #paper { padding:0; display:block !important; }
+  #sheet { border:0; margin:0; }
+  * { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}
+</style>
+</head>
+<body>
+<main id="edit">
+<p id="home" hidden><a href="../tools.html" style="display:inline-block;padding:8px 0;color:var(--main);font-weight:700">← 업무 도구 목록</a></p>
+<h1>행사 점검표</h1>
+
+<section class="how">
+  <h2>이렇게 쓰세요</h2>
+  <ol>
+    <li>행사 이름과 날짜를 적습니다. 준비할 날짜가 저절로 나옵니다.</li>
+    <li>끝낸 일을 체크합니다. 행사마다 따로 저장됩니다.</li>
+    <li>A4 한 장으로 인쇄하거나 엑셀 파일로 받습니다.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>1단계. 행사 고르기</h2>
+  <div id="events"></div>
+  <div class="bar">
+    <button class="go" id="bNew">+ 새 행사</button>
+    <button id="bCopy">이 행사 복사</button>
+    <button id="bDel">이 행사 지우기</button>
+  </div>
+  <p class="sub">복사하면 항목은 그대로 두고 체크와 날짜만 비웁니다. 이름과 날짜만 바꿔 쓰세요.</p>
+</section>
+
+<section>
+  <h2>2단계. 행사 정보</h2>
+  <div class="info">
+    <label>행사 이름 <input id="fName" data-f="name" maxlength="80" placeholder="예: 찾아가는 진로교육"></label>
+    <label>날짜 <input type="date" data-f="date" max="2099-12-31"></label>
+    <label>장소 <input data-f="place" maxlength="60" placeholder="예: 시청각실"></label>
+    <div class="two">
+      <label>대상 학년 <input data-f="grade" maxlength="30" placeholder="예: 1학년"></label>
+      <label>인원(명) <input data-f="count" inputmode="numeric" maxlength="4"></label>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>3단계. 점검표</h2>
+  <p id="prog" role="status"></p>
+  <p class="sub">글을 누르면 고칠 수 있습니다. ▲▼로 순서를 바꾸고, 맨 위나 맨 아래에서 한 번 더 누르면 앞뒤 칸으로 옮겨집니다. 학생 이름은 적지 마세요.</p>
+  <div id="list"></div>
+  <details>
+    <summary>새 행사에 넣을 기본 항목 바꾸기</summary>
+    <p class="sub">지금 보이는 항목을 기본으로 정하면, 다음에 만드는 새 행사부터 이 항목으로 시작합니다.</p>
+    <div class="bar"><button id="bTpl">내 기본 항목으로 저장</button><button id="bTpl0">처음 항목으로 되돌리기</button></div>
+    <div class="msg" id="msgT" role="status"></div>
+  </details>
+</section>
+
+<section>
+  <h2>4단계. 인쇄와 저장</h2>
+  <div class="bar"><button class="go big" id="bPrint">인쇄용 화면 보기</button><button class="big" id="bXlsx">엑셀로 받기</button></div>
+  <h2 style="margin-top:26px;font-size:22px">집과 학교에서 이어 쓰기</h2>
+  <p class="sub">체크한 내용은 이 PC의 브라우저에 저절로 저장됩니다. 다른 PC에서 이어 쓰려면 파일로 저장해 외장하드에 두고, 그 PC에서 불러오세요. 같은 행사가 양쪽에 있으면 나중에 고친 쪽을 남깁니다.</p>
+  <div class="bar"><button id="bSave">작업 저장</button><button id="bLoad">불러오기</button></div>
+  <input type="file" id="file" accept=".json" hidden>
+  <div class="msg" id="msg" role="status"></div>
+</section>
+</main>
+
+<div id="toast" role="status" hidden><span></span><button class="small" id="bUndo">되돌리기</button></div>
+
+<div id="paper" hidden>
+  <div class="tools">
+    <div class="bar">
+      <button class="go big" id="bGo">인쇄하기</button>
+      <button class="big" id="bBack">돌아가기</button>
+      <label class="bar" style="margin:0"><input type="checkbox" id="marks" checked> 체크한 표시도 인쇄</label>
+    </div>
+    <p class="sub">인쇄 창에서 용지는 A4, 배율은 100%(기본값)로 두세요.</p>
+    <div class="msg" id="msgP" role="status"></div>
+  </div>
+  <div id="sheet"></div>
+</div>
+
+<script>
+'use strict';
+document.getElementById('home').hidden = !location.protocol.startsWith('http'); // 세븐일레븐 플랜에서 열었을 때만 보입니다
+const $ = id => document.getElementById(id);
+const KEY = 'tofu-event-check-v1';
+const ZONES = [
+  ['준비', [['p14', '2주 전', -14], ['p7', '1주 전', -7], ['p1', '전날', -1]]],
+  ['당일', [['d1', '시작 전', 0], ['d2', '진행 중', 0], ['d3', '마무리', 0]]],
+  ['마친 뒤', [['a1', '결과 정리'], ['a2', '보고'], ['a3', '다음 행사 반영']]]
+];
+const TIMES = ZONES.flatMap(z => z[1]), KEYS = TIMES.map(t => t[0]);
+const BASE = {
+  p14: ['운영 계획 내부결재', '장소 예약', '강사·기관 연락과 견적서', '범죄경력조회', '가정통신문'],
+  p7: ['학급별 신청 취합과 명단 확인', '시간표·담임 협조 안내', '기자재·준비물', '안전 계획'],
+  p1: ['강사 최종 연락', '자리 배치와 기자재 시험', '활동지·명단·이름표 출력'],
+  d1: ['강사 맞이', '출석 확인', '화면·마이크 확인'],
+  d2: ['사진·기록', '학생 안전 살피기', '시간 관리'],
+  d3: ['만족도 조사', '정리와 분실물', '강사 배웅과 서류 확인'],
+  a1: ['만족도 집계', '사진 정리', '생기부 기재 안내'],
+  a2: ['결과 보고와 정산', '꿈길 체험 결과 등록'],
+  a3: ['잘된 점과 고칠 점']
+};
+const baseItems = () => KEYS.flatMap(g => BASE[g].map(t => ({ g, t })));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let state = { cur: '', tpl: null, events: [] }, undo = null, hideAt = 0;
+
+/* ---------- 날짜 ---------- */
+const okDate = s => /^\d{4}-\d\d-\d\d$/.test(s);
+const utc = s => new Date(s + 'T00:00:00Z');
+const addDays = (s, n) => new Date(utc(s).getTime() + n * 864e5).toISOString().slice(0, 10);
+const say = s => { const d = utc(s); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(${'일월화수목금토'[d.getUTCDay()]})`; };
+const full = s => okDate(s) ? `${s.slice(0, 4)}년 ${say(s)}` : '';
+function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+const dayOf = (ev, t) => okDate(ev.date) && t[2] !== undefined ? addDays(ev.date, t[2]) : '';
+// 준비 날짜가 주말이면 그 앞 금요일을 알려 준다.
+function weekend(ev, t) {
+  const d = dayOf(ev, t); if (!d || !t[2]) return '';
+  const w = utc(d).getUTCDay(); if (w && w !== 6) return '';
+  return `${w ? '토' : '일'}요일입니다. ${say(addDays(d, w ? -1 : -2))}까지 마치세요.`;
+}
+// 행사 정보에서 가져와 항목 옆에 붙이는 글
+function hint(ev, t) {
+  const who = [ev.grade.trim(), ev.count !== '' ? ev.count + '명' : ''].filter(Boolean).join(' ');
+  if (/장소 예약|자리 배치/.test(t)) return ev.place.trim();
+  if (/명단|가정통신문|출석|준비물/.test(t)) return who;
+  return '';
+}
+
+/* ---------- 저장 ---------- */
+const cur = () => state.events.find(e => e.id === state.cur);
+function newEvent(items) {
+  return { id: uid(), at: Date.now(), name: '', date: '', place: '', grade: '', count: '', items: items.map(i => ({ id: uid(), g: i.g, t: i.t, done: false })) };
+}
+function tidyItems(a) { return (Array.isArray(a) ? a : []).filter(i => i && KEYS.includes(i.g) && typeof i.t === 'string').map(i => ({ id: uid(), g: i.g, t: i.t.slice(0, 200), done: !!i.done })); }
+function read(o) {
+  if (!o || o.app !== '행사점검표' || !Array.isArray(o.events)) throw new Error('형식');
+  const s = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+  return { cur: s(o.cur, 40), tpl: Array.isArray(o.tpl) ? tidyItems(o.tpl) : null,
+    events: o.events.filter(e => e && typeof e === 'object').map(e => ({ id: s(e.id, 40) || uid(), at: +e.at || 0, name: s(e.name, 80), date: okDate(e.date) ? e.date : '', place: s(e.place, 60), grade: s(e.grade, 30), count: /^\d{1,4}$/.test(e.count) ? String(e.count) : '', items: tidyItems(e.items) })) };
+}
+const pack = () => JSON.stringify({ app: '행사점검표', ...state }, null, 1);
+function store() { try { localStorage.setItem(KEY, pack()); } catch (e) { note('msg', '이 브라우저에는 저절로 저장되지 않습니다. "작업 저장"을 눌러 파일로 저장해 주세요.', true); } }
+function touch() { cur().at = Date.now(); store(); }
+function note(id, text, bad) { $(id).textContent = text; $(id).className = 'msg' + (bad ? ' bad' : ''); }
+function settle() {
+  if (!state.events.length) state.events.push(newEvent(state.tpl || baseItems()));
+  if (!cur()) state.cur = state.events[0].id;
+}
+
+/* ---------- 화면 ---------- */
+function el(tag, props, ...ch) { const n = Object.assign(document.createElement(tag), props); n.append(...ch); return n; }
+const inTime = (ev, g) => ev.items.filter(i => i.g === g);
+
+function drawEvents() {
+  const box = $('events'); box.textContent = '';
+  const list = [...state.events].sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : (a.date || '9') > (b.date || '9') ? 1 : 0);
+  for (const e of list) {
+    const b = el('button', { type: 'button' }, e.name.trim() || '이름 없는 행사', el('small', { textContent: `${full(e.date) || '날짜 없음'} · ${e.items.filter(i => i.done).length}/${e.items.length}` }));
+    b.setAttribute('aria-pressed', e.id === state.cur);
+    b.onclick = () => { state.cur = e.id; store(); draw(); };
+    box.append(b);
+  }
+  $('toast').hidden = !undo;
+  if (undo) $('toast').firstChild.textContent = undo.text;
+  clearTimeout(hideAt); // 되돌리기 알림은 15초 뒤에 사라진다.
+  if (undo) hideAt = setTimeout(() => { undo = null; $('toast').hidden = true; }, 15000);
+}
+function draw() {
+  const ev = cur(); drawEvents();
+  document.querySelectorAll('[data-f]').forEach(i => { i.value = ev[i.dataset.f]; });
+  const list = $('list'); list.textContent = '';
+  for (const [zone, times] of ZONES) {
+    const z = el('div', { className: 'zone' }, el('h3', { textContent: zone }));
+    for (const t of times) {
+      const box = el('div', { className: 'time' }, el('h4', {}, t[1], el('span')), el('div', { className: 'flag' }));
+      box.dataset.g = t[0];
+      for (const it of inTime(ev, t[0])) {
+        const c = el('input', { type: 'checkbox', checked: it.done, ariaLabel: '끝냄: ' + it.t });
+        const x = el('input', { className: 't', value: it.t, maxLength: 200, ariaLabel: '할 일' });
+        const btn = (a, s, l) => { const b = el('button', { type: 'button', className: 'small', textContent: s, ariaLabel: `${it.t} ${l}`, title: l }); b.dataset.a = a; return b; };
+        const up = btn('up', '▲', '위로'), dn = btn('down', '▼', '아래로');
+        const sib = inTime(ev, t[0]);
+        up.disabled = t[0] === KEYS[0] && sib[0] === it; dn.disabled = t[0] === KEYS[KEYS.length - 1] && sib[sib.length - 1] === it;
+        const row = el('div', { className: 'item' + (it.done ? ' done' : '') }, c, x, el('span', { className: 'hint' }), up, dn, btn('del', '지우기', '지우기'));
+        row.dataset.id = it.id; box.append(row);
+      }
+      const add = el('div', { className: 'add' }, el('input', { placeholder: '더할 일을 적으세요', maxLength: 200, ariaLabel: `${zone} ${t[1]}에 더할 일` }), el('button', { type: 'button', className: 'small', textContent: '+ 항목 더하기' }));
+      add.lastChild.dataset.a = 'add'; box.append(add); z.append(box);
+    }
+    list.append(z);
+  }
+  refresh();
+}
+// 글을 적는 동안에는 칸을 다시 그리지 않고 날짜와 안내만 고친다.
+function refresh() {
+  const ev = cur(), now = today();
+  for (const box of $('list').querySelectorAll('.time')) {
+    const t = TIMES.find(t => t[0] === box.dataset.g), d = dayOf(ev, t), left = inTime(ev, t[0]).filter(i => !i.done).length;
+    box.querySelector('h4 span').textContent = d ? say(d) : '';
+    const f = box.querySelector('.flag'), late = d && d < now && left ? `날짜가 지났습니다. ${left}개가 남았습니다.` : '';
+    f.textContent = late || (left ? weekend(ev, t) : ''); f.hidden = !f.textContent;
+  }
+  for (const r of $('list').querySelectorAll('.item')) { const it = ev.items.find(i => i.id === r.dataset.id); r.querySelector('.hint').textContent = hint(ev, it.t); }
+  const n = ev.items.filter(i => i.done).length;
+  $('prog').textContent = `${ev.items.length}개 가운데 ${n}개를 끝냈습니다.`;
+}
+
+/* ---------- 인쇄용 화면 ---------- */
+function paper() {
+  const ev = cur(), s = $('sheet'), marks = $('marks').checked; s.textContent = ''; s.className = '';
+  s.append(el('h1', { textContent: (ev.name.trim() || '행사') + ' 점검표' }));
+  const info = el('table', { className: 'i' });
+  const row = (...a) => { const tr = info.insertRow(); a.forEach((v, i) => tr.append(el(i % 2 ? 'td' : 'th', { textContent: v }))); };
+  row('날짜', full(ev.date), '장소', ev.place);
+  row('대상', ev.grade, '인원', ev.count !== '' ? ev.count + '명' : '');
+  s.append(info);
+  for (const [zone, times] of ZONES) {
+    const tb = el('table'), tr = tb.insertRow();
+    for (const t of times) {
+      const d = zone === '준비' ? dayOf(ev, t) : '', td = tr.insertCell();
+      td.append(el('b', {}, t[1], el('span', { textContent: d ? '  ' + say(d) : '' })));
+      for (const it of inTime(ev, t[0])) { const h = hint(ev, it.t); td.append(el('div', {}, el('i', { textContent: marks && it.done ? '✓' : '' }), el('span', {}, it.t, ...(h ? [el('small', { textContent: ` (${h})` })] : [])))); }
+    }
+    s.append(el('div', { className: 'z' }, el('h2', { textContent: zone }), tb));
+  }
+  s.append(el('div', { className: 'm', textContent: '메모' }));
+  // 한 장에 들어갈 때까지 글씨를 줄인다.
+  let pt = 13; s.style.fontSize = pt + 'pt';
+  while (s.scrollHeight > s.clientHeight + 1 && pt > 8) { pt -= .5; s.style.fontSize = pt + 'pt'; }
+  const over = s.scrollHeight > s.clientHeight + 1; if (over) s.className = 'over';
+  note('msgP', over ? '항목이 많아 한 장에 들어가지 않습니다. 항목을 줄이면 한 장으로 나옵니다.' : pt < 9.5 ? '항목이 많아 글씨가 작아졌습니다. 항목을 줄이면 커집니다.' : '', over);
+}
+function openPaper() { $('edit').hidden = true; $('paper').hidden = false; paper(); scrollTo(0, 0); }
+function closePaper() { $('paper').hidden = true; $('edit').hidden = false; $('bPrint').scrollIntoView({ block: 'center' }); }
+$('bPrint').onclick = openPaper; $('bBack').onclick = closePaper; $('bGo').onclick = () => print(); $('marks').onchange = paper;
+addEventListener('beforeprint', () => { if ($('paper').hidden) openPaper(); });
+
+/* ---------- 엑셀 파일 만들기 ---------- */
+const crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], dir = []; let at = 0, dirLen = 0;
+  for (const [name, text] of files) {
+    const n = enc.encode(name), b = enc.encode(text); let c = ~0; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); c = ~c >>> 0;
+    const head = (sig, extra) => { const v = new DataView(new ArrayBuffer(extra ? 46 : 30)); let p = 0; const w = (x, s) => { s === 4 ? v.setUint32(p, x, true) : v.setUint16(p, x, true); p += s; };
+      w(sig, 4); if (extra) w(20, 2); w(20, 2); w(0x800, 2); w(0, 2); w(0, 2); w(0x5c21, 2); w(c, 4); w(b.length, 4); w(b.length, 4); w(n.length, 2); w(0, 2);
+      if (extra) { w(0, 2); w(0, 2); w(0, 2); w(0, 4); w(at, 4); } return new Uint8Array(v.buffer); };
+    dir.push(head(0x02014b50, true), n); dirLen += 46 + n.length;
+    parts.push(head(0x04034b50, false), n, b); at += 30 + n.length + b.length;
+  }
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, dirLen, true); e.setUint32(16, at, true);
+  return new Blob([...parts, ...dir, e.buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xml = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function makeXlsx(ev) {
+  const rows = [], merges = []; // 칸 모양: 1 제목, 2 머리, 3 글, 4 가운데
+  const put = (h, ...c) => rows.push([h, c]);
+  put(34, [(ev.name.trim() || '행사') + ' 점검표', 1]); merges.push('A1:F1');
+  const line = (a, b, c, d) => { put(24, [a, 2], [b, 3], ['', 3], [c, 2], [d, 3], ['', 3]); const r = rows.length; merges.push(`B${r}:C${r}`, `E${r}:F${r}`); };
+  line('날짜', full(ev.date), '장소', ev.place); line('대상', ev.grade, '인원', ev.count !== '' ? ev.count + '명' : '');
+  put(10); put(24, ['구역', 2], ['때', 2], ['날짜', 2], ['할 일', 2], ['확인', 2], ['메모', 2]);
+  for (const [zone, times] of ZONES) {
+    const from = rows.length + 1;
+    for (const t of times) {
+      const a = rows.length + 1, d = dayOf(ev, t);
+      for (const it of inTime(ev, t[0])) { const h = hint(ev, it.t); put(0, [zone, 4], [t[1], 4], [d ? say(d) : '', 4], [it.t + (h ? ` (${h})` : ''), 3], [it.done ? '✓' : '', 4], ['', 3]); }
+      if (rows.length > a) merges.push(`B${a}:B${rows.length}`, `C${a}:C${rows.length}`);
+    }
+    if (rows.length > from) merges.push(`A${from}:A${rows.length}`);
+  }
+  const body = rows.map(([h, c], r) => `<row r="${r + 1}"${h ? ` ht="${h}" customHeight="1"` : ''}>${c.map(([v, s], i) => `<c r="${'ABCDEF'[i]}${r + 1}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`).join('')}</row>`).join('');
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/', A = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const side = ['left', 'right', 'top', 'bottom'].map(s => `<${s} style="thin"><color rgb="FF888888"/></${s}>`).join('');
+  const xf = (f, fi, b, h, w) => `<xf numFmtId="0" fontId="${f}" fillId="${fi}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center"${w ? ' wrapText="1"' : ''}/></xf>`;
+  const font = (z, b) => `<font>${b ? '<b/>' : ''}<sz val="${z}"/><name val="맑은 고딕"/></font>`;
+  return zip([
+    ['[Content_Types].xml', `${X}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${A}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${A}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${A}styles+xml"/></Types>`],
+    ['_rels/.rels', `${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="점검표" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `${X}<styleSheet xmlns="${M}"><fonts count="3">${font(11)}${font(18, 1)}${font(11, 1)}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F0F8"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(1, 0, 0, 'center')}${xf(2, 2, 1, 'center', 1)}${xf(0, 0, 1, 'left', 1)}${xf(0, 0, 1, 'center', 1)}</cellXfs></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', `${X}<worksheet xmlns="${M}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetFormatPr defaultRowHeight="21" customHeight="1"/><cols>${[10, 14, 14, 42, 8, 22].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/></worksheet>`]
+  ]);
+}
+function give(name, blob) {
+  const url = URL.createObjectURL(blob), a = el('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+const safe = s => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
+$('bXlsx').onclick = () => { const ev = cur(); give(safe(`${ev.name.trim() || '행사'} 점검표${ev.date ? `(${ev.date})` : ''}`) + '.xlsx', makeXlsx(ev)); note('msg', '엑셀 파일을 받았습니다. 보통 다운로드 폴더에 있습니다.'); };
+
+/* ---------- 단추 ---------- */
+function start(ev) { state.events.push(ev); state.cur = ev.id; undo = null; store(); draw(); $('fName').focus(); $('fName').select(); }
+$('bNew').onclick = () => start(newEvent(state.tpl || baseItems()));
+$('bCopy').onclick = () => { const o = cur(), e = newEvent(o.items); start(Object.assign(e, { name: o.name, place: o.place, grade: o.grade, count: o.count })); };
+$('bDel').onclick = () => {
+  const ev = cur(); undo = { text: `"${ev.name.trim() || '이름 없는 행사'}" 행사를 지웠습니다.`, run() { state.events.push(ev); state.cur = ev.id; } };
+  state.events.splice(state.events.indexOf(ev), 1); settle(); store(); draw();
+};
+$('bUndo').onclick = () => { undo.run(); undo = null; store(); draw(); };
+document.querySelectorAll('[data-f]').forEach(i => i.oninput = () => { if (i.dataset.f === 'count') i.value = i.value.replace(/\D/g, ''); cur()[i.dataset.f] = i.value; touch(); refresh(); drawEvents(); });
+$('list').addEventListener('input', e => {
+  const row = e.target.closest('.item'); if (!row) return;
+  const it = cur().items.find(i => i.id === row.dataset.id);
+  if (e.target.type === 'checkbox') { it.done = e.target.checked; row.classList.toggle('done', it.done); } else it.t = e.target.value;
+  touch(); refresh(); drawEvents();
+});
+function addItem(box) {
+  const i = box.querySelector('.add input'), t = i.value.trim(), g = box.dataset.g; if (!t) { i.focus(); return; }
+  cur().items.push({ id: uid(), g, t, done: false }); touch(); draw();
+  document.querySelector(`.time[data-g=${g}] .add input`).focus();
+}
+$('list').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.closest('.add') && e.target.tagName === 'INPUT') { e.preventDefault(); addItem(e.target.closest('.time')); } });
+$('list').addEventListener('click', e => {
+  const a = e.target.dataset.a; if (!a) return;
+  if (a === 'add') return addItem(e.target.closest('.time'));
+  const ev = cur(), id = e.target.closest('.item').dataset.id, it = ev.items.find(i => i.id === id), at = ev.items.indexOf(it);
+  if (a === 'del') {
+    ev.items.splice(at, 1); undo = { text: `"${it.t}" 항목을 지웠습니다.`, run() { state.cur = ev.id; ev.items.splice(at, 0, it); } };
+  } else {
+    const step = a === 'up' ? -1 : 1, sib = inTime(ev, it.g), other = sib[sib.indexOf(it) + step];
+    if (other) { const b = ev.items.indexOf(other); ev.items[at] = other; ev.items[b] = it; }
+    else { it.g = KEYS[KEYS.indexOf(it.g) + step]; ev.items.splice(at, 1); step < 0 ? ev.items.push(it) : ev.items.unshift(it); }
+  }
+  touch(); draw();
+  const again = document.querySelector(`.item[data-id="${id}"] [data-a=${a}]`); if (again) again.focus();
+});
+$('bTpl').onclick = () => { state.tpl = cur().items.map(i => ({ g: i.g, t: i.t })); store(); note('msgT', `항목 ${state.tpl.length}개를 기본으로 정했습니다. 다음 새 행사부터 쓰입니다.`); };
+$('bTpl0').onclick = () => { state.tpl = null; store(); note('msgT', '기본 항목을 처음 27개로 되돌렸습니다. 지금 행사의 항목은 바뀌지 않습니다.'); };
+$('bSave').onclick = () => { give(`행사 점검표 작업(${today()}).json`, new Blob([pack()], { type: 'application/json' })); note('msg', `행사 ${state.events.length}개를 작업 파일로 받았습니다. 외장하드의 이 도구가 있는 폴더에 옮겨 두세요.`); };
+$('bLoad').onclick = () => $('file').click();
+function merge(o) {
+  let add = 0, upd = 0;
+  // 아무것도 적지 않은 빈 행사는 남기지 않는다.
+  if (o.events.length) state.events = state.events.filter(e => e.name || e.date || e.place || e.items.some(i => i.done));
+  for (const e of o.events) { const k = state.events.findIndex(x => x.id === e.id); if (k < 0) { state.events.push(e); add++; } else if (e.at > state.events[k].at) { state.events[k] = e; upd++; } }
+  if (o.tpl) state.tpl = o.tpl;
+  if (o.events.some(e => e.id === o.cur)) state.cur = o.cur;
+  settle(); return `새로 더한 행사 ${add}개, 나중에 고친 내용으로 바꾼 행사 ${upd}개입니다.`;
+}
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const m = merge(read(JSON.parse(await f.text()))); undo = null; store(); draw(); note('msg', '불러왔습니다. ' + m); }
+  catch (x) { console.error(x); note('msg', '이 도구에서 저장한 작업 파일이 아닙니다.', true); }
+  e.target.value = '';
+};
+// 같은 점검표를 두 창에서 열었을 때 한쪽에서 고친 내용을 받는다.
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { const keep = state.cur; state = read(JSON.parse(e.newValue)); state.cur = keep; undo = null; settle(); draw(); } catch (x) { console.error(x); } });
+
+try { const s = localStorage.getItem(KEY); if (s) state = read(JSON.parse(s)); } catch (e) { console.error(e); }
+settle(); draw();
+</script>
+</body>
+</html>
