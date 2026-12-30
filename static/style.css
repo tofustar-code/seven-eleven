@@ -142,7 +142,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .event a { display: inline-block; margin-top: 4px; color: var(--main); font-weight: 600; }
 .event small { display: block; color: var(--muted); }
 
-/* 이미지 제작 */
+/* 이미지 만들기 */
 .studio section { margin-top: 36px; }
 .studio h2 { font-size: 25px; }
 .studio .actions { justify-content: flex-start; margin-top: 14px; }
@@ -219,6 +219,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 }
 
 /* 업무 도구 */
+.back a { display: inline-block; padding: 8px 0; color: var(--main); font-weight: 700; }
 .tools-lead { max-width: 720px; margin-top: 12px; color: var(--muted); }
 .tool-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px; margin-top: 24px; }
 .tool-card { display: flex; flex-direction: column; gap: 8px; padding: 24px 22px; border: 1px solid transparent; border-radius: 22px; background: color-mix(in srgb, var(--tone) 9%, var(--card)); text-decoration: none; }

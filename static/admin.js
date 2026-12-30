@@ -1,4 +1,4 @@
-import { $, api, dialog, el, lastDay, leave, logo, period, session, toast } from './common.js?v=20261230a';
+import { $, api, dialog, el, lastDay, leave, logo, period, session, toast } from './common.js?v=20261230b';
 
 const app = $('#app');
 const newId = () => crypto.randomUUID().slice(0, 8);
@@ -18,7 +18,7 @@ const button = (label, onclick, cls = '') => el('button', { type: 'button', clas
 } }, label);
 
 // ---------- 틀 ----------
-const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['플랜', plansTab], studio: ['이미지 제작', studioTab], devices: ['로그인한 기기', devicesTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab] };
+const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['플랜', plansTab], studio: ['이미지 만들기', studioTab], devices: ['로그인한 기기', devicesTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab] };
 // 저장하지 못한 채 로그아웃되면 이 창에 잠시 두었다가, 다시 로그인하면 이어서 저장합니다.
 const LEFT = 'seveneleven-unsaved';
 async function start(given) {
@@ -275,7 +275,7 @@ function plansTab() {
   if (!old) calendarPanel(box);
 }
 
-// ---------- 이미지 제작 ----------
+// ---------- 이미지 만들기 ----------
 // 고친 적이 없으면 처음부터 들어 있던 그림 방식을 보여 주고, 처음 고칠 때 전체를 작업본에 옮겨 담습니다.
 let basic = [];
 const styles = () => (state.content.prompts?.length ? state.content.prompts : (state.content.prompts = structuredClone(basic)));
@@ -294,14 +294,14 @@ function editStyle(id) {
   }, p && (() => { const arr = styles(); if (arr.length < 2) return toast('그림 방식은 하나 이상 있어야 합니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function studioTab() {
-  if (!basic.length) basic = (await import('./prompts.js?v=20261230a')).PROMPTS;
+  if (!basic.length) basic = (await import('./prompts.js?v=20261230b')).PROMPTS;
   if (tab !== 'studio') return;
   const own = Boolean(state.content.prompts?.length), arr = own ? state.content.prompts : basic;
   const shift = (i, step) => { if (arr[i + step]) move(styles(), i, step); };
   $('#view').replaceChildren(bar(), el('section', { class: 'panel' },
     el('div', { class: 'panel-head' }, el('h2', {}, '그림 방식과 명령문'), button('그림 방식 추가', () => editStyle(), 'small'),
       own && button('처음 상태로', () => { if (confirm('고친 그림 방식을 모두 버리고 처음 상태로 되돌릴까요?')) { state.content.prompts = []; save(); } }, 'small danger')),
-    el('p', { class: 'hint' }, '이미지 제작 화면에 이 순서대로 나옵니다. 플랜 포스터는 다가오는 일정이 있으면 맨 뒤에 자동으로 붙습니다.'),
+    el('p', { class: 'hint' }, '이미지 만들기 화면에 이 순서대로 나옵니다. 플랜 포스터는 다가오는 일정이 있으면 맨 뒤에 자동으로 붙습니다.'),
     arr.map((p, i) => el('div', { class: `row ${p.hidden ? 'off' : ''}` }, el('button', { type: 'button', class: 'open', onclick: () => editStyle(p.id) }, p.name, el('small', {}, [p.hint, p.hidden && '숨김'].filter(Boolean).join(' · '))),
       el('button', { type: 'button', class: 'icon', 'aria-label': `${p.name} 위로`, onclick: () => shift(i, -1) }, '▲'), el('button', { type: 'button', class: 'icon', 'aria-label': `${p.name} 아래로`, onclick: () => shift(i, 1) }, '▼')))));
 }
