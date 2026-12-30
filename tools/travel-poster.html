@@ -38,6 +38,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .row.days { grid-template-columns:170px 210px 1fr; padding:12px; border:1px solid var(--line); border-radius:10px; }
 .row.days .text { grid-column:1 / -1; grid-row:2; }
 .row.days .ops { justify-self:end; }
+.row.role { grid-template-columns:210px 1fr auto; }
 .time { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .time select { padding:8px 6px; }
 .ops { display:flex; gap:6px; }
 .row button { min-width:54px; padding:8px 12px; border-width:1px; }
@@ -54,7 +55,7 @@ button:disabled, select:disabled { opacity:.4; cursor:default; }
   section { padding:18px 14px; }
   h1 { font-size:28px; }
   .two { grid-template-columns:1fr; }
-  .row, .row.days { grid-template-columns:1fr; padding:12px; border:1px solid var(--line); border-radius:10px; }
+  .row, .row.days, .row.role { grid-template-columns:1fr; padding:12px; border:1px solid var(--line); border-radius:10px; }
   .row.days .text { grid-row:auto; }
   .row.days .ops { justify-self:stretch; }
   .ops button { flex:1; }
@@ -87,6 +88,9 @@ button:disabled, select:disabled { opacity:.4; cursor:default; }
   <p class="cap">시간별 내용 <small>(▲▼를 누르면 일정이 위아래로 옮겨집니다)</small></p>
   <div id="rows"></div>
   <div class="bar"><button id="bAdd">+ 일정 추가</button><button id="bSort">시간순 정렬</button></div>
+  <p class="cap">역할 분담 <small>(선택. 실제 이름 대신 닉네임을 적으세요)</small></p>
+  <div id="roles"></div>
+  <div class="bar"><button id="bRole">+ 역할 추가</button></div>
   <label class="field">모이는 곳 <small>(선택)</small> <input data-f="meet" maxlength="80" placeholder="예: 전주역 정문 앞"></label>
   <label class="field">준비물 <small>(선택)</small> <input data-f="bring" maxlength="120" placeholder="예: 편한 신발, 물, 우산"></label>
   <p class="sub" id="saved" style="margin-top:16px">입력한 내용은 이 브라우저에 저절로 저장됩니다.</p>
@@ -122,7 +126,8 @@ document.getElementById('home').hidden = !location.protocol.startsWith('http'); 
 const $ = id => document.getElementById(id);
 const KEY = 'tofu-travel-poster-v1', MAX = 31;
 const item = () => ({ day: 0, time: '', text: '' });
-const blank = () => ({ title: '', start: '', end: '', place: '', items: [item(), item(), item()], meet: '', bring: '' });
+const role = () => ({ name: '', job: '' });
+const blank = () => ({ title: '', start: '', end: '', place: '', items: [item(), item(), item()], roles: [role(), role(), role()], meet: '', bring: '' });
 let state = blank(), undo = null, hideAt = 0, copyAt = 0;
 
 /* ---------- 날짜 ---------- */
@@ -145,7 +150,9 @@ function read(o) {
   const s = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', d = v => okDate(v) ? v : '';
   const items = (Array.isArray(o.items) ? o.items : []).filter(i => i && typeof i === 'object')
     .map(i => ({ day: Number.isInteger(i.day) && i.day >= 0 && i.day < MAX ? i.day : 0, time: /^\d\d:\d\d$/.test(i.time) ? i.time : '', text: s(i.text, 80) }));
-  return { title: s(o.title, 60), start: d(o.start), end: d(o.end), place: s(o.place, 60), items: items.length ? items : [item()], meet: s(o.meet, 80), bring: s(o.bring, 120) };
+  // 역할 분담을 넣기 전에 저장한 내용에는 roles가 없으므로 빈 세 줄로 시작한다.
+  const roles = Array.isArray(o.roles) ? o.roles.filter(r => r && typeof r === 'object').map(r => ({ name: s(r.name, 20), job: s(r.job, 60) })) : blank().roles;
+  return { roles: roles.length ? roles : [role()], title: s(o.title, 60), start: d(o.start), end: d(o.end), place: s(o.place, 60), items: items.length ? items : [item()], meet: s(o.meet, 80), bring: s(o.bring, 120) };
 }
 function store() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -155,6 +162,7 @@ function store() {
 /* ---------- 명령문 ---------- */
 const t = s => s.replace(/\s+/g, ' ').trim();
 const filled = () => state.items.filter(i => t(i.text));
+const team = () => state.roles.map(r => [t(r.name), t(r.job)].filter(Boolean).join(': ')).filter(Boolean);
 function missing() {
   const out = [];
   if (!t(state.title)) out.push(['여행 제목', 'title']);
@@ -178,6 +186,8 @@ function prompt() {
   if (!list.length) L.push('(아직 입력하지 않음)');
   else if (n < 2) list.forEach(i => L.push('- ' + line(i)));
   else for (let d = 0; d < n; d++) { const a = list.filter(i => dayOf(i) === d); if (a.length) { L.push(`<${dateAt(d)}>`); a.forEach(i => L.push('- ' + line(i))); } }
+  const roles = team();
+  if (roles.length) L.push('역할 분담:', ...roles.map(r => '- ' + r));
   if (t(state.meet)) L.push('모이는 곳: ' + t(state.meet));
   if (t(state.bring)) L.push('준비물: ' + t(state.bring));
   L.push('', '[글자 지시]',
@@ -190,6 +200,7 @@ function prompt() {
     '- 여행 제목을 맨 위에 가장 크게 넣어 한눈에 보이게 해 주세요.',
     '- 여행일과 장소는 제목 바로 아래에 두 번째로 크게 넣어 주세요.',
     n > 1 ? '- 시간별 일정은 날짜별로 나누고, 왼쪽에 시각, 오른쪽에 내용을 둔 시간표 모양으로 정리해 주세요.' : '- 시간별 일정은 왼쪽에 시각, 오른쪽에 내용을 둔 시간표 모양으로 정리해 주세요.');
+  if (roles.length) L.push(`- 시간별 일정 아래에 '역할 분담' 표를 따로 만들고, 위에 적은 ${roles.length}줄을 빠짐없이 적힌 순서대로 넣어 주세요. 한 줄에 쌍점(:)이 있으면 왼쪽 칸에 닉네임, 오른쪽 칸에 할 일을 넣어 주세요.`);
   const extra = [t(state.meet) && '모이는 곳', t(state.bring) && '준비물'].filter(Boolean);
   if (extra.length) L.push(`- 맨 아래에 ${extra.join(', ')} 칸을 따로 만들어 주세요.`);
   L.push('- 크림색, 살구색, 주황색처럼 따뜻한 색감을 쓰고, 여행 장소의 분위기가 느껴지는 그림을 배경에 넣어 주세요.',
@@ -213,6 +224,10 @@ function pickTime(time, k) {
   hour.value = h; min.value = m;
   return el('div', { className: 'time' }, hour, min);
 }
+const ops = (word, k, n) => el('div', { className: 'ops' },
+  el('button', { type: 'button', className: 'up', textContent: '▲', title: '위로 옮기기', ariaLabel: `${k + 1}번째 ${word} 위로 옮기기`, disabled: k === 0 }),
+  el('button', { type: 'button', className: 'down', textContent: '▼', title: '아래로 옮기기', ariaLabel: `${k + 1}번째 ${word} 아래로 옮기기`, disabled: k === n - 1 }),
+  el('button', { type: 'button', textContent: '지우기', ariaLabel: `${k + 1}번째 ${word} 지우기` }));
 function drawRows() {
   const n = days(), box = $('rows'); box.textContent = '';
   state.items.forEach((it, k) => {
@@ -224,11 +239,16 @@ function drawRows() {
     }
     row.append(pickTime(it.time, k),
       el('input', { className: 'text', value: it.text, maxLength: 80, placeholder: ['예: 집합', '예: 점심', '예: 전시 관람'][k] || '할 일', ariaLabel: `${k + 1}번째 내용` }),
-      el('div', { className: 'ops' },
-        el('button', { type: 'button', className: 'up', textContent: '▲', title: '위로 옮기기', ariaLabel: `${k + 1}번째 일정 위로 옮기기`, disabled: k === 0 }),
-        el('button', { type: 'button', className: 'down', textContent: '▼', title: '아래로 옮기기', ariaLabel: `${k + 1}번째 일정 아래로 옮기기`, disabled: k === state.items.length - 1 }),
-        el('button', { type: 'button', textContent: '지우기', ariaLabel: `${k + 1}번째 일정 지우기` })));
+      ops('일정', k, state.items.length));
     box.append(row);
+  });
+}
+function drawRoles() {
+  const box = $('roles'); box.textContent = '';
+  state.roles.forEach((r, k) => {
+    const row = el('div', { className: 'row role' }, el('input', { className: 'name', value: r.name, maxLength: 20, placeholder: '닉네임', ariaLabel: `${k + 1}번째 닉네임` }),
+      el('input', { className: 'job', value: r.job, maxLength: 60, placeholder: ['예: 길 안내', '예: 사진 찍기', '예: 회비 관리'][k] || '할 일', ariaLabel: `${k + 1}번째 할 일` }), ops('역할', k, state.roles.length));
+    row.dataset.k = k; box.append(row);
   });
 }
 function refresh() {
@@ -240,7 +260,7 @@ function refresh() {
 }
 function draw() {
   document.querySelectorAll('[data-f]').forEach(i => { i.value = state[i.dataset.f]; });
-  drawRows(); refresh();
+  drawRows(); drawRoles(); refresh();
 }
 function changed() { store(); refresh(); }
 function toast(text, run) {
@@ -273,20 +293,31 @@ function add(after) {
 }
 $('bAdd').onclick = () => add();
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.classList.contains('text')) { e.preventDefault(); add(+e.target.closest('.row').dataset.k); } });
-$('rows').addEventListener('click', e => {
-  if (e.target.tagName !== 'BUTTON') return;
-  const k = +e.target.closest('.row').dataset.k, c = e.target.classList, step = c.contains('up') ? -1 : c.contains('down') ? 1 : 0;
-  if (step) { // 시각과 내용을 함께 한 칸 옮긴다. 거듭 누를 수 있게 옮긴 줄의 버튼에 머문다.
-    const to = k + step; [state.items[k], state.items[to]] = [state.items[to], state.items[k]];
-    store(); drawRows(); refresh();
-    const row = $('rows').children[to], b = row.querySelector(step < 0 ? '.up' : '.down');
-    (b.disabled ? row.querySelector(step < 0 ? '.down' : '.up') : b).focus(); return;
-  }
-  const old = state.items.map(i => ({ ...i })), gone = state.items[k];
-  state.items.splice(k, 1); if (!state.items.length) state.items.push(item());
-  store(); drawRows(); refresh();
-  if (gone.time || t(gone.text)) toast('일정을 지웠습니다.', () => { state.items = old; });
-});
+$('roles').addEventListener('input', e => { state.roles[e.target.closest('.row').dataset.k][e.target.classList.contains('name') ? 'name' : 'job'] = e.target.value; changed(); });
+function addRole(after = state.roles.length - 1) {
+  state.roles.splice(after + 1, 0, role()); store(); drawRoles(); refresh(); $('roles').children[after + 1].querySelector('.name').focus();
+}
+$('bRole').onclick = () => addRole();
+$('roles').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.classList.contains('job')) { e.preventDefault(); addRole(+e.target.closest('.row').dataset.k); } });
+// 두 목록의 ▲▼와 지우기
+function listen(id, key, make, redraw, word) {
+  $(id).addEventListener('click', e => {
+    if (e.target.tagName !== 'BUTTON') return;
+    const list = state[key], k = +e.target.closest('.row').dataset.k, c = e.target.classList, step = c.contains('up') ? -1 : c.contains('down') ? 1 : 0;
+    if (step) { // 한 줄을 통째로 한 칸 옮긴다. 거듭 누를 수 있게 옮긴 줄의 버튼에 머문다.
+      const to = k + step; [list[k], list[to]] = [list[to], list[k]];
+      store(); redraw(); refresh();
+      const row = $(id).children[to], b = row.querySelector(step < 0 ? '.up' : '.down');
+      (b.disabled ? row.querySelector(step < 0 ? '.down' : '.up') : b).focus(); return;
+    }
+    const old = list.map(i => ({ ...i })), gone = list[k];
+    list.splice(k, 1); if (!list.length) list.push(make());
+    store(); redraw(); refresh();
+    if (gone.time || t(gone.text || gone.name || '') || t(gone.job || '')) toast(`${word} 지웠습니다.`, () => { state[key] = old; });
+  });
+}
+listen('rows', 'items', item, drawRows, '일정을');
+listen('roles', 'roles', role, drawRoles, '역할을');
 // 시각이 없는 줄은 그날의 맨 뒤로 보낸다.
 $('bSort').onclick = () => {
   state.items.forEach(i => { i.day = dayOf(i); });
