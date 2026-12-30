@@ -34,9 +34,14 @@ button:hover, a.btn:hover { background:var(--soft); }
 .big, a.btn.big { flex:1 1 240px; font-size:23px; min-height:70px; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, #out:focus-visible { outline:3px solid #f0a202; outline-offset:2px; }
 .bar { display:flex; flex-wrap:wrap; gap:12px; margin:14px 0; }
-.row { display:grid; grid-template-columns:185px 1fr auto; gap:10px; margin-bottom:10px; }
-.row.days { grid-template-columns:160px 185px 1fr auto; }
-.row button { min-width:88px; padding:8px 14px; border-width:1px; }
+.row { display:grid; grid-template-columns:210px 1fr auto; gap:10px; margin-bottom:10px; }
+.row.days { grid-template-columns:170px 210px 1fr; padding:12px; border:1px solid var(--line); border-radius:10px; }
+.row.days .text { grid-column:1 / -1; grid-row:2; }
+.row.days .ops { justify-self:end; }
+.time { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .time select { padding:8px 6px; }
+.ops { display:flex; gap:6px; }
+.row button { min-width:54px; padding:8px 12px; border-width:1px; }
+button:disabled, select:disabled { opacity:.4; cursor:default; }
 #out { max-height:420px; overflow:auto; margin:12px 0; padding:16px; border:1px solid var(--line); border-radius:9px; background:#f8fafb; font:inherit; font-size:18px; white-space:pre-wrap; }
 .msg { border-radius:9px; padding:12px 16px; margin:12px 0; background:var(--soft); }
 .msg.bad { background:var(--badbg); color:var(--bad); font-weight:700; }
@@ -49,10 +54,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   section { padding:18px 14px; }
   h1 { font-size:28px; }
   .two { grid-template-columns:1fr; }
-  .row, .row.days { grid-template-columns:1fr auto; padding:12px; border:1px solid var(--line); border-radius:10px; }
-  .row .text { grid-column:1 / -1; grid-row:2; }
-  .row.days .day { grid-column:1 / -1; }
-  .row.days .text { grid-row:3; }
+  .row, .row.days { grid-template-columns:1fr; padding:12px; border:1px solid var(--line); border-radius:10px; }
+  .row.days .text { grid-row:auto; }
+  .row.days .ops { justify-self:stretch; }
+  .ops button { flex:1; }
   .bar button { flex:1 1 140px; }
 }
 </style>
@@ -79,7 +84,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     <label class="field">마지막 날 <small>(당일이면 비워 두세요)</small> <input type="date" data-f="end" id="end" max="2099-12-31"></label>
   </div>
   <label class="field">장소 <input data-f="place" id="place" maxlength="60" placeholder="예: 전주 한옥마을"></label>
-  <p class="cap">시간별 내용</p>
+  <p class="cap">시간별 내용 <small>(▲▼를 누르면 일정이 위아래로 옮겨집니다)</small></p>
   <div id="rows"></div>
   <div class="bar"><button id="bAdd">+ 일정 추가</button><button id="bSort">시간순 정렬</button></div>
   <label class="field">모이는 곳 <small>(선택)</small> <input data-f="meet" maxlength="80" placeholder="예: 전주역 정문 앞"></label>
@@ -196,6 +201,18 @@ function prompt() {
 
 /* ---------- 화면 ---------- */
 function el(tag, props, ...ch) { const n = Object.assign(document.createElement(tag), props); n.append(...ch); return n; }
+// 시각 고르기: 01시~24시, 5분 간격. 예전에 적은 00시나 12분 같은 값은 그대로 보이게 끼워 넣는다.
+const two = n => String(n).padStart(2, '0');
+function pickTime(time, k) {
+  const [h, m] = time ? time.split(':') : ['', '00'];
+  const hours = Array.from({ length: 24 }, (_, i) => two(i + 1)), mins = Array.from({ length: 12 }, (_, i) => two(i * 5));
+  if (h && !hours.includes(h)) hours.unshift(h);
+  if (!mins.includes(m)) { mins.push(m); mins.sort(); }
+  const hour = el('select', { className: 'hour', ariaLabel: `${k + 1}번째 시` }, el('option', { value: '', textContent: '시각' }), ...hours.map(v => el('option', { value: v, textContent: v + '시' })));
+  const min = el('select', { className: 'min', ariaLabel: `${k + 1}번째 분`, disabled: !h }, ...mins.map(v => el('option', { value: v, textContent: v + '분' })));
+  hour.value = h; min.value = m;
+  return el('div', { className: 'time' }, hour, min);
+}
 function drawRows() {
   const n = days(), box = $('rows'); box.textContent = '';
   state.items.forEach((it, k) => {
@@ -205,9 +222,12 @@ function drawRows() {
       for (let d = 0; d < n; d++) s.append(el('option', { value: d, textContent: dateAt(d) }));
       s.value = dayOf(it); row.append(s);
     }
-    row.append(el('input', { type: 'time', className: 'time', value: it.time, ariaLabel: `${k + 1}번째 시각` }),
+    row.append(pickTime(it.time, k),
       el('input', { className: 'text', value: it.text, maxLength: 80, placeholder: ['예: 집합', '예: 점심', '예: 전시 관람'][k] || '할 일', ariaLabel: `${k + 1}번째 내용` }),
-      el('button', { type: 'button', textContent: '지우기', ariaLabel: `${k + 1}번째 일정 지우기` }));
+      el('div', { className: 'ops' },
+        el('button', { type: 'button', className: 'up', textContent: '▲', title: '위로 옮기기', ariaLabel: `${k + 1}번째 일정 위로 옮기기`, disabled: k === 0 }),
+        el('button', { type: 'button', className: 'down', textContent: '▼', title: '아래로 옮기기', ariaLabel: `${k + 1}번째 일정 아래로 옮기기`, disabled: k === state.items.length - 1 }),
+        el('button', { type: 'button', textContent: '지우기', ariaLabel: `${k + 1}번째 일정 지우기` })));
     box.append(row);
   });
 }
@@ -235,21 +255,34 @@ document.querySelectorAll('[data-f]').forEach(i => i.addEventListener('input', (
   changed();
 }));
 $('rows').addEventListener('input', e => {
-  const it = state.items[e.target.closest('.row').dataset.k], c = e.target.classList;
-  if (c.contains('day')) it.day = +e.target.value; else if (c.contains('time')) it.time = e.target.value; else it.text = e.target.value;
+  const row = e.target.closest('.row'), it = state.items[row.dataset.k], c = e.target.classList;
+  if (c.contains('day')) it.day = +e.target.value;
+  else if (c.contains('text')) it.text = e.target.value;
+  else {
+    const hour = row.querySelector('.hour'), min = row.querySelector('.min');
+    if (!hour.value) min.value = '00'; min.disabled = !hour.value;
+    it.time = hour.value && `${hour.value}:${min.value}`;
+  }
   changed();
 });
 function add(after) {
   // 앞 줄의 날짜를 이어받아, 여러 날 여행에서 날짜를 거듭 고르지 않게 한다.
   const at = after === undefined ? state.items.length : after + 1, prev = state.items[at - 1];
   state.items.splice(at, 0, { ...item(), day: prev ? dayOf(prev) : 0 });
-  store(); drawRows(); refresh(); $('rows').children[at].querySelector('.time').focus();
+  store(); drawRows(); refresh(); $('rows').children[at].querySelector('.hour').focus();
 }
 $('bAdd').onclick = () => add();
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.classList.contains('text')) { e.preventDefault(); add(+e.target.closest('.row').dataset.k); } });
 $('rows').addEventListener('click', e => {
   if (e.target.tagName !== 'BUTTON') return;
-  const k = +e.target.closest('.row').dataset.k, old = state.items.map(i => ({ ...i })), gone = state.items[k];
+  const k = +e.target.closest('.row').dataset.k, c = e.target.classList, step = c.contains('up') ? -1 : c.contains('down') ? 1 : 0;
+  if (step) { // 시각과 내용을 함께 한 칸 옮긴다. 거듭 누를 수 있게 옮긴 줄의 버튼에 머문다.
+    const to = k + step; [state.items[k], state.items[to]] = [state.items[to], state.items[k]];
+    store(); drawRows(); refresh();
+    const row = $('rows').children[to], b = row.querySelector(step < 0 ? '.up' : '.down');
+    (b.disabled ? row.querySelector(step < 0 ? '.down' : '.up') : b).focus(); return;
+  }
+  const old = state.items.map(i => ({ ...i })), gone = state.items[k];
   state.items.splice(k, 1); if (!state.items.length) state.items.push(item());
   store(); drawRows(); refresh();
   if (gone.time || t(gone.text)) toast('일정을 지웠습니다.', () => { state.items = old; });
