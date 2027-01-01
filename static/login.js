@@ -1,6 +1,6 @@
-import { $, api, session } from './common.js?v=20270101c';
+import { $, api, session } from './common.js?v=20270101d';
 
-const next = new URLSearchParams(location.search).get('next') === 'admin' ? 'admin.html' : 'index.html';
+const next = { admin: 'admin.html', travel: 'tools/travel-poster.html' }[new URLSearchParams(location.search).get('next')] || 'index.html';
 if (session.token) location.replace(next);
 
 const form = $('form'), error = $('#error'), button = $('form button');

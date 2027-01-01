@@ -1,4 +1,4 @@
-import { $, api, day, dialog, el, lastDay, leave, logo, period, session, toast, VERSION, WORDS } from './common.js?v=20270101c';
+import { $, api, day, dialog, el, lastDay, leave, logo, period, session, toast, VERSION, WORDS } from './common.js?v=20270101d';
 
 const app = $('#app');
 const newId = () => crypto.randomUUID().slice(0, 8);
@@ -296,7 +296,7 @@ function editTool(id) {
   }, t && (() => { const arr = toolsOf(); if (arr.length < 2) return toast('도구는 하나 이상 있어야 합니다. 대신 숨길 수 있습니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function toolsTab() {
-  if (!firstTools.length) firstTools = (await import('./tool-list.js?v=20270101c')).TOOLS;
+  if (!firstTools.length) firstTools = (await import('./tool-list.js?v=20270101d')).TOOLS;
   if (tab !== 'tools') return;
   if (!fresh4()) return $('#view').replaceChildren(el('section', { class: 'panel' }, el('h2', {}, '업무 도구 목록'), needNew()));
   const c = state.content, own = Boolean(c.tools?.length), arr = own ? c.tools : firstTools, shift = (i, step) => { if (arr[i + step]) move(toolsOf(), i, step); };
@@ -391,7 +391,7 @@ function editStyle(id) {
   }, p && (() => { const arr = styles(); if (arr.length < 2) return toast('그림 방식은 하나 이상 있어야 합니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function studioTab() {
-  if (!basic.length) basic = (await import('./prompts.js?v=20270101c')).PROMPTS;
+  if (!basic.length) basic = (await import('./prompts.js?v=20270101d')).PROMPTS;
   if (tab !== 'studio') return;
   const own = Boolean(state.content.prompts?.length), arr = own ? state.content.prompts : basic;
   const shift = (i, step) => { if (arr[i + step]) move(styles(), i, step); };
@@ -527,8 +527,8 @@ function backupTab() {
     if (!f) return;
     let content;
     try { content = JSON.parse(await f.text()); } catch { throw new Error('7even-11even 백업 파일이 아닙니다.'); }
-    const life = content?.life?.v === 1 ? content.life : null;
-    if (life && content.content) content = content.content; // 전체 백업 파일
+    const life = content?.life?.v === 1 ? content.life : null, trips = Array.isArray(content?.posters) ? content.posters : [];
+    if ((life || trips.length) && content.content) content = content.content; // 전체 백업 파일
     if (!Array.isArray(content?.groups)) throw new Error('7even-11even 백업 파일이 아닙니다.');
     if (content.arrange) return arrange(content.groups);
     if (content.append) return addGroups(content.groups);
@@ -540,6 +540,7 @@ function backupTab() {
       await call('life/save', { data: life, rev: (await call('life')).rev, keep: true });
       session.put('life', null);
     }
+    if (trips.length && state.version >= 6) { await call('posters/restore', { posters: trips }); session.put('posters', null); }
     tab = 'screen';
     await start();
     toast('불러왔습니다.');
@@ -548,7 +549,7 @@ function backupTab() {
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '백업 파일'), button('내려받기', attempt(async () => {
       await saving;
       await download();
-    })), button('불러오기', () => file.click()), file), el('p', { class: 'hint' }, fresh4() ? '링크, 메모, 직접 적은 플랜, 업무 도구, 그림 방식, 인생 후반전이 파일 하나에 담깁니다. 구글 캘린더 일정은 들어가지 않습니다. 받은 파일은 외장하드의 비공개 폴더에 둡니다.' : '링크, 메모, 직접 적은 플랜, 그림 방식이 담깁니다. 구글 캘린더 일정은 들어가지 않습니다.')),
+    })), button('불러오기', () => file.click()), file), el('p', { class: 'hint' }, fresh4() ? '링크, 메모, 직접 적은 플랜, 업무 도구, 그림 방식, 인생 후반전, 저장한 여행포스터가 파일 하나에 담깁니다. 불러올 때 여행포스터는 지금 없는 것만 다시 넣습니다. 구글 캘린더 일정은 들어가지 않습니다. 받은 파일은 외장하드의 비공개 폴더에 둡니다.' : '링크, 메모, 직접 적은 플랜, 그림 방식이 담깁니다. 구글 캘린더 일정은 들어가지 않습니다.')),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '바꾸기 전 내용')), el('p', { class: 'hint' }, '내용을 바꾸면 바꾸기 전 것을 한 시간에 한 번씩, 스무 개까지 남깁니다.'),
       state.versions.length ? state.versions.map((v) => el('div', { class: 'row' }, el('span', { class: 'open' }, when(v.at), el('small', {}, v.note)),
         button('이 상태로 되돌리기', attempt(async () => { if (!confirm('메인 화면을 이 상태로 되돌릴까요? 지금 내용도 여기에 남습니다.')) return; await saving; await start(await call('revert', { id: v.id })); session.put('home', null); toast('되돌렸습니다.'); }), 'small'))) : el('p', { class: 'hint' }, '아직 남긴 내용이 없습니다.')));

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<!-- 아래 한 줄이 이 화면의 인터넷 전송을 막습니다. 적은 내용은 이 기기 밖으로 나가지 않습니다. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<!-- 아래 한 줄 때문에 이 화면은 세븐일레븐 플랜의 구글 서버에만 연결합니다. 저장하기를 누른 여행만 그 서버로 갑니다. 파일로 열면 어디에도 보내지 않습니다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>여행포스터 만들기</title>
 <style>
 :root { --ink:#1d2733; --sub:#536071; --line:#cfd6df; --bg:#f4f6f8; --main:#14598c; --soft:#e6f0f8; --bad:#b3261e; --badbg:#fdecea; --ok:#1c6b3c; --okbg:#e5f4ea; }
@@ -48,7 +48,17 @@ button:disabled, select:disabled { opacity:.4; cursor:default; }
 .msg.bad { background:var(--badbg); color:var(--bad); font-weight:700; }
 .msg.ok { background:var(--okbg); color:var(--ok); font-weight:700; font-size:21px; text-align:center; }
 .msg:empty { display:none; }
-#toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; gap:16px; align-items:center; width:max-content; max-width:92vw; padding:12px 18px; border-radius:12px; background:#1d2733; color:#fff; box-shadow:0 4px 18px rgba(0,0,0,.3); }
+#toast, .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; gap:16px; align-items:center; width:max-content; max-width:92vw; padding:12px 18px; border-radius:12px; background:#1d2733; color:#fff; box-shadow:0 4px 18px rgba(0,0,0,.3); }
+h2 small { font-size:17px; font-weight:400; color:var(--sub); }
+#find { width:100%; margin:8px 0; }
+#trips { margin:8px 0; padding:0; list-style:none; }
+#trips li { display:flex; align-items:center; justify-content:space-between; gap:10px 16px; padding:12px 4px; border-top:1px solid var(--line); }
+#trips li > div:first-child { min-width:0; } #trips .now { background:var(--soft); }
+#trips small { display:block; color:var(--sub); font-size:16px; } #trips i { margin-left:8px; padding:2px 8px; border-radius:6px; background:var(--main); color:#fff; font-size:15px; font-style:normal; }
+#trips button { min-height:48px; padding:6px 14px; border-width:1px; white-space:nowrap; }
+#keep { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+.pick { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0 14px; }
+.pick button[aria-pressed=true] { background:var(--soft); box-shadow:inset 0 0 0 2px var(--main); } .pick button[aria-pressed=true]::before { content:'✓'; margin-right:8px; }
 [hidden] { display:none !important; }
 @media (max-width:640px) {
   main { padding:16px 12px 110px; }
@@ -59,7 +69,8 @@ button:disabled, select:disabled { opacity:.4; cursor:default; }
   .row.days .text { grid-row:auto; }
   .row.days .ops { justify-self:stretch; }
   .ops button { flex:1; }
-  .bar button { flex:1 1 140px; }
+  #trips li { flex-direction:column; align-items:stretch; }
+  .bar button { flex:1 1 140px; } .bar .big { flex-basis:100%; }
 }
 </style>
 </head>
@@ -72,9 +83,17 @@ button:disabled, select:disabled { opacity:.4; cursor:default; }
   <h2>이렇게 쓰세요</h2>
   <ol>
     <li>여행 내용을 입력합니다.</li>
-    <li>명령문을 복사해 챗지피티에 붙여넣습니다.</li>
+    <li>챗지피티나 제미나이를 골라 명령문을 붙여넣습니다.</li>
     <li>완성한 포스터를 갤러리에 올립니다.</li>
   </ol>
+</section>
+
+<section id="box" hidden>
+  <h2>저장한 여행 <small id="count"></small></h2>
+  <div class="msg" id="boxMsg" role="status"></div>
+  <input type="search" id="find" placeholder="제목이나 장소로 찾기" aria-label="저장한 여행 찾기" hidden>
+  <ul id="trips"></ul>
+  <button id="bAll" hidden></button>
 </section>
 
 <section>
@@ -94,23 +113,32 @@ button:disabled, select:disabled { opacity:.4; cursor:default; }
   <label class="field">모이는 곳 <small>(선택)</small> <input data-f="meet" maxlength="80" placeholder="예: 전주역 정문 앞"></label>
   <label class="field">준비물 <small>(선택)</small> <input data-f="bring" maxlength="120" placeholder="예: 편한 신발, 물, 우산"></label>
   <p class="sub" id="saved" style="margin-top:16px">입력한 내용은 이 브라우저에 저절로 저장됩니다.</p>
-</section>
-
-<section>
-  <h2>2단계. 명령문 복사하기</h2>
-  <p class="sub">위에 입력하면 명령문이 저절로 바뀝니다. 복사한 뒤 챗지피티의 입력칸에 붙여넣고 보내세요.</p>
-  <div class="msg" id="need" role="status"></div>
-  <div id="out" tabindex="0" role="region" aria-label="챗지피티 명령문"></div>
-  <div class="msg" id="copied" role="status"></div>
-  <div class="bar">
-    <button class="go big" id="bCopy">복사하기</button>
-    <a class="btn big" href="https://chatgpt.com" target="_blank" rel="noopener noreferrer">챗지피티 열기</a>
+  <div id="keep" hidden>
+    <p id="fileState" role="status"></p>
+    <div class="bar"><button class="go" id="bSave">저장하기</button><button id="bCopyTrip" hidden>새 여행으로 따로 저장</button></div>
   </div>
 </section>
 
 <section>
+  <h2>2단계. 포스터 맡기기</h2>
+  <p class="cap">어디에 맡길까요?</p>
+  <div class="pick" id="pick" role="group" aria-label="그림을 맡길 곳"><button type="button" data-ai="gpt">챗지피티</button><button type="button" data-ai="gemini">제미나이</button></div>
+  <p class="sub">위에 입력하면 명령문이 저절로 바뀝니다. 아래 버튼을 누르면 명령문이 복사되고 새 창이 열립니다. 입력칸에 붙여넣고 보내세요.</p>
+  <div class="msg" id="need" role="status"></div>
+  <div class="bar">
+    <button class="go big" id="bGo"></button>
+    <button class="big" id="bCopy">복사만 하기</button>
+  </div>
+  <div class="msg" id="copied" role="status"></div>
+  <p class="sub" id="tip"></p>
+  <div id="out" tabindex="0" role="region" aria-label="포스터 명령문"></div>
+</section>
+
+<section>
   <h2>3단계. 갤러리에 올리기</h2>
-  <p>그림 속 글자가 틀릴 수 있습니다. 날짜, 시각, 장소를 먼저 확인하세요. 틀린 곳은 챗지피티에 "○○을 △△로 고쳐 줘"라고 적으면 됩니다.</p>
+  <p>그림 속 글자가 틀릴 수 있습니다. 날짜, 시각, 장소를 먼저 확인하세요. 틀린 곳이 있으면 아래 명령문을 복사해 같은 대화에 이어서 보내세요.</p>
+  <div class="bar"><button id="bFix">글자 고치기 명령문 복사</button></div>
+  <div class="msg" id="fixed" role="status"></div>
   <p class="sub">포스터를 기기에 저장한 뒤, 갤러리에서 <b>+</b>를 눌러 올립니다.</p>
   <div class="bar"><a class="btn go big" href="https://padlet.com/mirooha5/padlet-s026v4vkbq0fibph9zkt" target="_blank" rel="noopener noreferrer">나의 여행 갤러리 열기</a></div>
 </section>
@@ -128,7 +156,9 @@ const KEY = 'tofu-travel-poster-v1', MAX = 31;
 const item = () => ({ day: 0, time: '', text: '' });
 const role = () => ({ name: '', job: '' });
 const blank = () => ({ title: '', start: '', end: '', place: '', items: [item(), item(), item()], roles: [role(), role(), role()], meet: '', bring: '' });
-let state = blank(), undo = null, hideAt = 0, copyAt = 0;
+const AIS = { gpt: ['챗지피티', 'https://chatgpt.com/'], gemini: ['제미나이', 'https://gemini.google.com/app'] }, AIKEY = 'tofu-travel-poster-ai';
+// file: 서버에 저장한 여행이면 { id, rev, saved: 저장했을 때의 내용 }, 아니면 null. pending: 저장을 맡기고 아직 답을 못 받은 번호
+let state = blank(), file = null, pending = '', ai = 'gpt', undo = null, hideAt = 0, copyAt = 0;
 
 /* ---------- 날짜 ---------- */
 const okDate = s => /^\d{4}-\d\d-\d\d$/.test(s);
@@ -143,6 +173,7 @@ function days() {
 }
 const dayOf = i => Math.min(i.day, days() - 1);
 const dateAt = n => dayText(utc(state.start) + n * 864e5);
+const periodOf = d => { const was = state; state = d; try { return period(); } finally { state = was; } };
 const period = () => !okDate(state.start) ? '' : days() > 1 ? `${full(state.start)} ~ ${state.start.slice(0, 4) === state.end.slice(0, 4) ? dayText(utc(state.end)) : full(state.end)}` : full(state.start);
 
 /* ---------- 저장 ---------- */
@@ -155,14 +186,19 @@ function read(o) {
   return { roles: roles.length ? roles : [role()], title: s(o.title, 60), start: d(o.start), end: d(o.end), place: s(o.place, 60), items: items.length ? items : [item()], meet: s(o.meet, 80), bring: s(o.bring, 120) };
 }
 function store() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  try { localStorage.setItem(KEY, JSON.stringify({ ...state, file, pending })); }
   catch (e) { $('saved').textContent = '이 브라우저가 저장을 막고 있습니다. 창을 닫으면 입력한 내용이 사라집니다.'; }
+}
+
+function take(o) { // 보관한 내용과 서버에 저장한 표시를 함께 되살립니다
+  state = read(o); const f = o.file;
+  file = f && typeof f.id === 'string' && Number.isInteger(f.rev) && typeof f.saved === 'string' ? { id: f.id, rev: f.rev, saved: f.saved } : null;
+  pending = typeof o.pending === 'string' ? o.pending : '';
 }
 
 /* ---------- 명령문 ---------- */
 const t = s => s.replace(/\s+/g, ' ').trim();
 const filled = () => state.items.filter(i => t(i.text));
-const team = () => state.roles.map(r => [t(r.name), t(r.job)].filter(Boolean).join(': ')).filter(Boolean);
 function missing() {
   const out = [];
   if (!t(state.title)) out.push(['여행 제목', 'title']);
@@ -179,35 +215,49 @@ function wrong() {
   const n = state.items.findIndex(i => i.time && !t(i.text));
   return n < 0 ? '' : `시간별 내용 ${n + 1}번째 줄에 시각만 있습니다. 내용을 적거나 줄을 지워 주세요.`;
 }
+// 포스터에 들어갈 글자. 만들 때와 고칠 때 같은 것을 씁니다. 쓸 글자는 모두 큰따옴표로 묶습니다.
+const q = s => `“${s}”`;
+function words() {
+  const list = filled(), n = days(), roles = state.roles.map(r => [t(r.name), t(r.job)].filter(Boolean)).filter(r => r.length), none = '(아직 입력하지 않음)';
+  const L = ['- 제목: ' + (t(state.title) ? q(t(state.title)) : none), '- 날짜: ' + (period() ? q(period()) : none), '- 장소: ' + (t(state.place) ? q(t(state.place)) : none)];
+  const line = (i, k) => `  ${k + 1}) ${i.time ? q(i.time) + ' | ' : ''}${q(t(i.text))}`;
+  L.push(`- 시간별 일정${list.length ? ` (모두 ${list.length}줄)` : ''}:`);
+  if (!list.length) L.push('  ' + none);
+  else if (n < 2) list.forEach((i, k) => L.push(line(i, k)));
+  else for (let d = 0; d < n; d++) { const a = list.filter(i => dayOf(i) === d); if (a.length) { L.push(`  날짜 제목 ${okDate(state.start) ? q(dateAt(d)) : none} (${a.length}줄)`); a.forEach((i, k) => L.push(line(i, k))); } }
+  if (roles.length) L.push(`- 작은 제목 ${q('역할 분담')} (모두 ${roles.length}줄):`, ...roles.map((r, k) => `  ${k + 1}) ${r.map(q).join(' | ')}`));
+  if (t(state.meet)) L.push(`- 작은 제목 ${q('모이는 곳')}: ${q(t(state.meet))}`);
+  if (t(state.bring)) L.push(`- 작은 제목 ${q('준비물')}: ${q(t(state.bring))}`);
+  return { text: L.join('\n'), lines: list.length, roles: roles.length };
+}
 function prompt() {
-  const n = days(), list = filled(), L = [], line = i => (i.time ? i.time + ' ' : '') + t(i.text);
-  L.push('여행 안내 포스터 이미지를 한 장 만들어 주세요.', '', '[포스터에 넣을 내용]');
-  L.push('여행 제목: ' + (t(state.title) || '(아직 입력하지 않음)'), '여행일: ' + (period() || '(아직 입력하지 않음)'), '장소: ' + (t(state.place) || '(아직 입력하지 않음)'), '시간별 일정:');
-  if (!list.length) L.push('(아직 입력하지 않음)');
-  else if (n < 2) list.forEach(i => L.push('- ' + line(i)));
-  else for (let d = 0; d < n; d++) { const a = list.filter(i => dayOf(i) === d); if (a.length) { L.push(`<${dateAt(d)}>`); a.forEach(i => L.push('- ' + line(i))); } }
-  const roles = team();
-  if (roles.length) L.push('역할 분담:', ...roles.map(r => '- ' + r));
-  if (t(state.meet)) L.push('모이는 곳: ' + t(state.meet));
-  if (t(state.bring)) L.push('준비물: ' + t(state.bring));
-  L.push('', '[글자 지시]',
-    '- 위에 적은 문구를 한 글자도 바꾸지 말고 그대로 써 주세요. 맞춤법, 띄어쓰기, 숫자, 날짜, 시각도 고치지 마세요.',
-    `- 시간별 일정 ${list.length}개를 빠짐없이, 적힌 순서대로 넣어 주세요.`,
-    '- 위에 없는 문구, 전화번호, 주소, 가격, 로고, 영어 문장을 지어내어 넣지 마세요.',
-    '- 한글이 깨지거나 뭉개지지 않게 또렷한 고딕 계열 글씨로 써 주세요.',
-    '', '[디자인 지시]',
-    '- 세로로 긴 포스터(2:3 비율)로 만들어 주세요.',
-    '- 여행 제목을 맨 위에 가장 크게 넣어 한눈에 보이게 해 주세요.',
-    '- 여행일과 장소는 제목 바로 아래에 두 번째로 크게 넣어 주세요.',
-    n > 1 ? '- 시간별 일정은 날짜별로 나누고, 왼쪽에 시각, 오른쪽에 내용을 둔 시간표 모양으로 정리해 주세요.' : '- 시간별 일정은 왼쪽에 시각, 오른쪽에 내용을 둔 시간표 모양으로 정리해 주세요.');
-  if (roles.length) L.push(`- 시간별 일정 아래에 '역할 분담' 표를 따로 만들고, 위에 적은 ${roles.length}줄을 빠짐없이 적힌 순서대로 넣어 주세요. 한 줄에 쌍점(:)이 있으면 왼쪽 칸에 닉네임, 오른쪽 칸에 할 일을 넣어 주세요.`);
-  const extra = [t(state.meet) && '모이는 곳', t(state.bring) && '준비물'].filter(Boolean);
-  if (extra.length) L.push(`- 맨 아래에 ${extra.join(', ')} 칸을 따로 만들어 주세요.`);
-  L.push('- 크림색, 살구색, 주황색처럼 따뜻한 색감을 쓰고, 여행 장소의 분위기가 느껴지는 그림을 배경에 넣어 주세요.',
-    '- 글자 뒤의 배경은 단순하게 하고 글자와 배경의 밝기를 뚜렷이 달리해, 휴대폰에서도 잘 읽히게 해 주세요.',
-    '- 여백을 넉넉히 두고, 글자가 가장자리에서 잘리지 않게 해 주세요.',
-    '', '질문하지 말고 바로 포스터 이미지를 만들어 주세요.');
-  return L.join('\n');
+  const w = words(), many = w.lines + w.roles > 12, place = t(state.place), extra = [t(state.meet) && '모이는 곳', t(state.bring) && '준비물'].filter(Boolean);
+  const order = ['맨 위: 제목을 가장 크고 굵게', '제목 바로 아래: 날짜와 장소를 두 번째로 크게', `가운데: 시간별 일정을 시간표로. 왼쪽 칸은 시각, 오른쪽 칸은 내용. 시각이 없는 줄은 왼쪽 칸을 비움${days() > 1 ? '. 날짜별로 묶고 묶음 위에 날짜 제목을 넣음' : ''}`];
+  if (w.roles) order.push("그 아래: '역할 분담' 표. 두 칸이면 왼쪽은 닉네임, 오른쪽은 할 일");
+  if (extra.length) order.push(`맨 아래: ${extra.join(', ')} 칸`);
+  return [ai === 'gemini' ? '아래 지시대로 여행 안내 포스터 이미지 한 장을 생성해 주세요. 설명 글이 아니라 이미지로 답해 주세요.' : '아래 지시대로 여행 안내 포스터 이미지 한 장을 만들어 주세요.',
+    '함께 가는 사람들이 휴대폰으로 보고 언제, 어디서, 무엇을 하는지 바로 아는 것이 목적입니다. 그림보다 글자의 정확함이 먼저입니다.',
+    '', '[1. 포스터에 넣을 글자]', "큰따옴표 안의 글자만 넣습니다. 큰따옴표, 세로줄(|), 번호와 '제목', '날짜' 같은 안내말은 넣지 않습니다.", w.text,
+    '', '[2. 글자 규칙]',
+    '- 큰따옴표 안의 글자를 한 글자도 바꾸지 않습니다. 맞춤법, 띄어쓰기, 숫자도 고치지 않습니다.',
+    '- 줄을 빼거나 합치거나 순서를 바꾸지 않습니다. 한 줄을 거듭 넣지 않습니다.',
+    '- 위에 없는 문구, 영어, 전화번호, 주소, 가격, 로고, QR코드, 서명을 넣지 않습니다.',
+    '- 한글은 획이 또렷한 고딕 글씨로 씁니다. 손글씨나 장식 글씨, 휘거나 기울어진 글씨는 쓰지 않습니다.',
+    '', '[3. 배치]', '- 세로로 긴 2:3 비율, 한 장', ...order.map(o => '- ' + o),
+    '- 글자 크기는 제목, 날짜와 장소, 일정 순으로 세 단계만 쓰고 줄 간격을 고르게 합니다. 가장 작은 글자도 휴대폰에서 읽혀야 합니다.',
+    '- 네 가장자리에 여백을 넉넉히 두어 글자가 잘리지 않게 합니다.',
+    '', '[4. 그림과 색]',
+    `- ${place ? `'${place}'의 풍경과 분위기를 떠올리게 하는` : '여행의 분위기가 느껴지는'} 따뜻하고 세련된 여행 포스터 일러스트`,
+    many ? '- 글자가 많으니 그림은 위쪽 4분의 1과 가장자리에만 작게 둡니다.' : '- 그림은 위쪽 3분의 1과 가장자리에 둡니다.',
+    '- 일정과 표 뒤에는 그림 없이 단색에 가까운 밝은 바탕을 깔고, 글자는 짙은 색으로 씁니다.',
+    '- 크림색 바탕에 살구색과 주황색을 쓰고, 강조색은 한 가지만 더합니다.',
+    '- 그림 속 간판, 표지판, 책에는 글자를 그리지 않습니다. 사람은 얼굴이 보이지 않게 작게 그립니다.',
+    '', '[5. 완성하기 전에 확인]',
+    `- 제목, 날짜, 장소가 [1]과 글자까지 같은지`, `- 시간별 일정이 ${w.lines}줄${w.roles ? `, 역할 분담이 ${w.roles}줄` : ''}인지, 시각이 모두 맞는지`, '- [1]에 없는 글자나 깨진 글자가 없는지',
+    '', ai === 'gemini' ? '되묻지 말고, 확인을 마친 포스터 이미지 한 장을 바로 생성해 주세요.' : '질문하지 말고, 확인을 마친 포스터 이미지 한 장을 바로 만들어 주세요.'].join('\n');
+}
+function fixPrompt() {
+  return ['방금 만든 포스터의 글자를 아래와 한 줄씩 맞춰 보고, 다르거나 빠졌거나 깨진 글자만 고쳐서 포스터 이미지를 다시 만들어 주세요.', '그림, 색, 배치는 그대로 둡니다. 큰따옴표 안의 글자만 넣고, 아래에 없는 글자는 지웁니다.', '', words().text].join('\n');
 }
 
 /* ---------- 화면 ---------- */
@@ -256,16 +306,23 @@ function refresh() {
   $('need').textContent = m.length ? `아직 비어 있는 칸: ${m.join(', ')}` : w;
   $('need').className = 'msg' + (w && !m.length ? ' bad' : '');
   $('out').textContent = prompt();
-  clearTimeout(copyAt); $('copied').textContent = '';
+  clearTimeout(copyAt); $('copied').textContent = ''; $('fixed').textContent = '';
+  dispatchEvent(new Event('tripchange')); // 저장한 여행 목록에 알립니다
 }
+function drawAi() {
+  document.querySelectorAll('[data-ai]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ai === ai));
+  $('bGo').textContent = `복사하고 ${AIS[ai][0]} 열기`;
+  $('tip').textContent = ai === 'gemini' ? "제미나이에서 그림 대신 글로 답하면, 입력칸의 도구에서 '이미지 만들기'를 고른 뒤 다시 보내세요." : "챗지피티에서 그림 대신 글로 답하면, '이미지로 만들어 줘'라고 한 번 더 보내세요.";
+}
+$('pick').onclick = e => { if (!e.target.dataset.ai) return; ai = e.target.dataset.ai; try { localStorage.setItem(AIKEY, ai); } catch (x) { /* 저장이 막힌 브라우저 */ } drawAi(); refresh(); };
 function draw() {
   document.querySelectorAll('[data-f]').forEach(i => { i.value = state[i.dataset.f]; });
   drawRows(); drawRoles(); refresh();
 }
 function changed() { store(); refresh(); }
 function toast(text, run) {
-  undo = run; $('toast').firstChild.textContent = text; $('toast').hidden = false;
-  clearTimeout(hideAt); hideAt = setTimeout(() => { undo = null; $('toast').hidden = true; }, 15000);
+  undo = run; $('toast').firstChild.textContent = text; $('bUndo').hidden = !run; $('toast').hidden = false;
+  clearTimeout(hideAt); hideAt = setTimeout(() => { undo = null; $('toast').hidden = true; }, run ? 15000 : 4000);
 }
 $('bUndo').onclick = () => { if (undo) undo(); undo = null; $('toast').hidden = true; store(); draw(); };
 
@@ -323,7 +380,18 @@ $('bSort').onclick = () => {
   state.items.forEach(i => { i.day = dayOf(i); });
   state.items.sort((a, b) => a.day - b.day || (a.time || '99').localeCompare(b.time || '99')); store(); drawRows(); refresh();
 };
-$('bNew').onclick = () => { const old = state; state = blank(); store(); draw(); scrollTo(0, 0); toast('새 여행을 시작합니다.', () => { state = old; }); };
+function swap(next, nextFile, text) { // 적던 내용을 바꿉니다. 되돌리기를 누르면 저장하지 않은 것까지 돌아옵니다
+  const old = [state, file, pending]; state = next; file = nextFile; pending = ''; store(); draw();
+  if (text) { scrollTo(0, 0); toast(text, () => { [state, file, pending] = old; }); }
+}
+$('bNew').onclick = () => swap(blank(), null, '새 여행을 시작합니다.');
+// static/posters.js가 쓰는 통로
+window.trip = {
+  get data() { return state; }, get file() { return file; }, get pending() { return pending; }, set pending(v) { pending = v; store(); },
+  text: () => JSON.stringify(state), period: d => periodOf(read(d)), toast,
+  setFile(f) { file = f; store(); dispatchEvent(new Event('tripchange')); },
+  load(d, f, text) { const next = read(d); swap(next, { ...f, saved: JSON.stringify(next) }, text); },
+};
 
 /* ---------- 복사 ---------- */
 async function copy(text) {
@@ -334,21 +402,33 @@ async function copy(text) {
   a.remove(); return ok;
 }
 function tell(text, kind) { clearTimeout(copyAt); $('copied').textContent = text; $('copied').className = 'msg ' + kind; }
-$('bCopy').onclick = async () => {
+// 빈칸이 있으면 그 칸으로 데려가고, 복사가 막혔으면 명령문을 골라 둡니다.
+async function copyPrompt() {
   const m = missing(), w = wrong();
   if (m.length) {
     tell(`${m.map(v => v[0]).join(', ')} 칸을 채운 뒤 복사해 주세요.`, 'bad');
-    (m[0][1] ? $(m[0][1]) : $('rows').querySelector('.text')).focus(); return;
+    (m[0][1] ? $(m[0][1]) : $('rows').querySelector('.text')).focus(); return false;
   }
-  if (w) return tell(w, 'bad');
-  if (await copy(prompt())) { tell('복사됐어요! 이제 챗지피티를 열어 붙여넣으세요.', 'ok'); $('bCopy').focus({ preventScroll: true }); copyAt = setTimeout(() => { $('copied').textContent = ''; }, 8000); }
-  else { const r = document.createRange(); r.selectNodeContents($('out')); getSelection().removeAllRanges(); getSelection().addRange(r); tell('저절로 복사하지 못했습니다. 골라 놓은 명령문을 길게 누르거나 Ctrl + C로 복사해 주세요.', 'bad'); }
+  if (w) { tell(w, 'bad'); return false; }
+  if (await copy(prompt())) return true;
+  const r = document.createRange(); r.selectNodeContents($('out')); getSelection().removeAllRanges(); getSelection().addRange(r);
+  tell('저절로 복사하지 못했습니다. 골라 놓은 명령문을 길게 누르거나 Ctrl + C로 복사해 주세요.', 'bad'); return false;
+}
+$('bCopy').onclick = async () => { if (await copyPrompt()) { tell('복사됐어요!', 'ok'); copyAt = setTimeout(() => { $('copied').textContent = ''; }, 8000); } };
+$('bGo').onclick = async () => {
+  const [name, url] = AIS[ai];
+  if (!await copyPrompt()) return;
+  const tab = window.open(url, '_blank'); if (tab) tab.opener = null;
+  tell(tab ? `복사됐어요! ${name} 입력칸에 붙여넣고 보내세요.` : `명령문은 복사했지만 새 창이 막혔습니다. ${name}를 직접 열어 붙여넣으세요.`, tab ? 'ok' : 'bad');
 };
+$('bFix').onclick = async () => { const ok = !missing().length && await copy(fixPrompt()); $('fixed').textContent = ok ? '복사됐어요! 포스터를 만든 대화에 이어서 붙여넣으세요.' : '먼저 위의 빈칸을 채워 주세요. 채웠는데도 이 안내가 나오면 브라우저가 복사를 막은 것입니다.'; $('fixed').className = 'msg ' + (ok ? 'ok' : 'bad'); };
 
 // 두 창에서 열었을 때 다른 창에서 고친 내용을 받는다.
-addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { state = read(JSON.parse(e.newValue)); draw(); } catch (x) { console.error(x); } });
-try { const s = localStorage.getItem(KEY); if (s) state = read(JSON.parse(s)); } catch (e) { console.error(e); }
-draw();
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { take(JSON.parse(e.newValue)); draw(); } catch (x) { console.error(x); } });
+try { const s = localStorage.getItem(KEY); if (s) take(JSON.parse(s)); if (localStorage.getItem(AIKEY) === 'gemini') ai = 'gemini'; } catch (e) { console.error(e); }
+drawAi(); draw();
+// 저장한 여행은 세븐일레븐 플랜에서 열었을 때만 씁니다. 파일로 열면 나머지만 그대로 됩니다.
+if (location.protocol.startsWith('http')) document.head.append(Object.assign(document.createElement('script'), { type: 'module', src: '../static/posters.js?v=20270101d' }));
 </script>
 </body>
 </html>

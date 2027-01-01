@@ -1,8 +1,8 @@
 // 구글 문서에서 읽은 일정. 메인 화면의 오늘일정과 일정 화면이 함께 씁니다.
 // 일정: { d: 첫날, e: 마지막 날(하루면 비움), t: 제목, note, kind: '' 개인 | 'school' 학교 | 'class' 수업, part: 부서, time, till, off: 줄을 그어 끝낸 일 }
-import { api, el, leave, onReturn, reloaded, session } from './common.js?v=20270101c';
-import { todayKst } from './calendar.js?v=20270101c';
-import { holidayOf } from './days.js?v=20270101c';
+import { api, el, leave, onReturn, reloaded, session } from './common.js?v=20270101d';
+import { todayKst } from './calendar.js?v=20270101d';
+import { holidayOf } from './days.js?v=20270101d';
 
 export const KINDS = { '': '개인', school: '학교', class: '수업' };
 export const WEEK = '일월화수목금토';

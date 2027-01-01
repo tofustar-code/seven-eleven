@@ -1,5 +1,5 @@
 // 모든 화면이 함께 쓰는 기능
-import { SERVER } from './config.js?v=20270101c';
+import { SERVER } from './config.js?v=20270101d';
 
 document.documentElement.dataset.ready = '1'; // guard.js에 화면 파일을 모두 읽었다고 알립니다
 
@@ -49,13 +49,13 @@ export function nest(links) {
   return out;
 }
 
-// 제목 글꼴은 화면을 먼저 보여 준 뒤에 받습니다. 화면에 나온 글자가 든 조각만 내려받습니다.
-document.head.append(el('link', { rel: 'stylesheet', crossorigin: 'anonymous', href: 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap' }));
+// 제목 글꼴은 이 사이트의 화면에서만 씁니다(여행포스터처럼 따로 만든 도구에는 넣지 않습니다). 화면을 먼저 보여 준 뒤에 받습니다. 화면에 나온 글자가 든 조각만 내려받습니다.
+if ($('link[href*="static/style.css"]')) document.head.append(el('link', { rel: 'stylesheet', crossorigin: 'anonymous', href: 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap' }));
 
 // ---------- 로그인 정보 ----------
 // 같은 github.io 주소를 쓰는 다른 사이트(더불어숲 등)와 섞이지 않도록 이름을 따로 씁니다.
 // 자동 접속을 고르면 이 기기에, 아니면 창을 닫을 때까지만 보관합니다. 화면을 바로 보여 주려고 마지막 내용도 같은 곳에 둡니다.
-const KEY = 'seveneleven-me', KEPT = ['seveneleven-state', 'seveneleven-home', 'seveneleven-calendar', 'seveneleven-schedule', 'seveneleven-life'], OLD = ['seveneleven-token', 'seveneleven-admin'];
+const KEY = 'seveneleven-me', KEPT = ['seveneleven-state', 'seveneleven-home', 'seveneleven-calendar', 'seveneleven-schedule', 'seveneleven-life', 'seveneleven-posters'], OLD = ['seveneleven-token', 'seveneleven-admin'];
 const box = (kind) => { try { return window[kind]; } catch { return null; } }; // 저장소가 막힌 브라우저
 const local = box('localStorage'), tabOnly = box('sessionStorage');
 export const session = {
@@ -81,7 +81,7 @@ function deviceName() {
 }
 
 // ---------- 서버 요청 ----------
-const READS = new Set(['home', 'schedule', 'calendar', 'calendars', 'state', 'devices', 'claude', 'life', 'check', 'backup']);
+const READS = new Set(['home', 'schedule', 'calendar', 'calendars', 'state', 'devices', 'claude', 'life', 'posters', 'check', 'backup']);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function api(action, body = {}) {
   if (!SERVER) throw Object.assign(new Error('아직 설정이 끝나지 않았습니다. config.js에 구글 웹 앱 주소를 넣어 주세요.'), { status: 503 });

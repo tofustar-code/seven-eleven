@@ -1,9 +1,9 @@
 // 화면 파일을 기기에 내려받아 두고 바로 엽니다. 인터넷이 끊겨도 화면이 열립니다.
 // 보관하는 것은 누구나 볼 수 있는 화면 파일과 글꼴뿐입니다. 링크, 일정, 로그인 정보는 여기에 넣지 않습니다.
 // 화면 파일을 고치면 아래 VERSION과 HTML, static 파일의 ?v= 값을 모두 같은 새 값으로 바꿉니다.
-const VERSION = '20270101c';
+const VERSION = '20270101d';
 const PAGES = ['index.html', 'login.html', 'schedule.html', 'plan.html', 'life.html', 'tools.html', 'studio.html', 'admin.html', 'tools/travel-poster.html', 'tools/schedule.html', 'tools/event-check.html', 'tools/lessons.html'];
-const PARTS = ['static/style.css', 'static/admin.css', 'static/config.js', 'static/common.js', 'static/guard.js', 'static/install.js', 'static/inapp.js', 'static/sky.js', 'static/home.js', 'static/login.js', 'static/calendar.js', 'static/days.js', 'static/agenda.js', 'static/schedule.js', 'static/plan.js', 'static/life.js', 'static/tools.js', 'static/tool-list.js', 'static/studio.js', 'static/prompts.js', 'static/admin.js'];
+const PARTS = ['static/style.css', 'static/admin.css', 'static/config.js', 'static/common.js', 'static/guard.js', 'static/install.js', 'static/inapp.js', 'static/sky.js', 'static/home.js', 'static/login.js', 'static/calendar.js', 'static/days.js', 'static/agenda.js', 'static/schedule.js', 'static/plan.js', 'static/life.js', 'static/tools.js', 'static/tool-list.js', 'static/studio.js', 'static/prompts.js', 'static/posters.js', 'static/admin.js'];
 const ICONS = ['static/icon-192.png', 'static/icon-512.png'];
 
 const NAME = 'seveneleven-files-', BOX = NAME + VERSION, FONTS = 'seveneleven-fonts', WAIT = 3000;
