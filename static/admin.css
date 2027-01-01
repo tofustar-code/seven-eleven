@@ -54,3 +54,14 @@ td .btn, button.name { white-space: nowrap; }
 
 /* 휴대폰에서는 접속 기록 한 건을 두 줄로 보여 줌 */
 @media (max-width: 640px) { .log thead { display: none; } .log tbody { display: block; } .log tr { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--line); } .log td { padding: 0; border: 0; } .log td:first-child { flex: 1 0 100%; font-size: 14px; color: var(--muted); } }
+
+/* 점검, 링크 찾기 */
+.find { width: 100%; max-width: 420px; min-height: 44px; margin: 8px 0 14px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 6px; background: #fff; font: inherit; }
+.row[hidden], .panel[hidden] { display: none; }
+.hint.warn { color: var(--accent); }
+.check { align-items: flex-start; padding-block: 10px; }
+.check .status { flex: none; width: 58px; }
+.check .status.good { color: var(--sage); }
+.check .status.wait { color: var(--muted); }
+.check .open { min-height: 0; }
+.check em { display: block; color: var(--ink); font-style: normal; }

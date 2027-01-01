@@ -5,6 +5,7 @@
   const KEY = 'seveneleven-heal', ready = () => document.documentElement.dataset.ready;
   let busy = false;
   async function refresh() {
+    try { for (const k of await caches.keys()) if (k.startsWith('seveneleven-files-')) await caches.delete(k); } catch { /* 기기에 보관한 것이 없습니다 */ }
     const list = [location.pathname, ...[...document.querySelectorAll('link[rel=modulepreload],link[rel=stylesheet],script[src]')].map((n) => n.href || n.src).filter((u) => u.startsWith(location.origin))];
     await Promise.race([Promise.allSettled(list.map((u) => fetch(u, { cache: 'reload' }))), new Promise((r) => setTimeout(r, 15000))]);
     location.reload();

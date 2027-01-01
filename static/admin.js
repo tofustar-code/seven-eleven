@@ -1,9 +1,9 @@
-import { $, api, dialog, el, lastDay, leave, logo, period, session, toast } from './common.js?v=20261230b';
+import { $, api, dialog, el, lastDay, leave, logo, period, session, toast, VERSION, WORDS } from './common.js?v=20270101a';
 
 const app = $('#app');
 const newId = () => crypto.randomUUID().slice(0, 8);
 const when = (ms) => (ms ? new Date(ms).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' }) : '-');
-let state, tab = 'sites', saving = Promise.resolve(), waiting = 0;
+let state, tab = location.hash.slice(1), saving = Promise.resolve(), waiting = 0;
 
 async function call(action, body) {
   try { return await api(action, body); } catch (e) { if (e.status === 401) return leave(); throw e; }
@@ -18,15 +18,19 @@ const button = (label, onclick, cls = '') => el('button', { type: 'button', clas
 } }, label);
 
 // ---------- 틀 ----------
-const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], plans: ['플랜', plansTab], studio: ['이미지 만들기', studioTab], devices: ['로그인한 기기', devicesTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab] };
+const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], tools: ['업무 도구', toolsTab], plans: ['플랜', plansTab], studio: ['이미지 만들기', studioTab], devices: ['로그인한 기기', devicesTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab], check: ['점검', checkTab] };
 // 저장하지 못한 채 로그아웃되면 이 창에 잠시 두었다가, 다시 로그인하면 이어서 저장합니다.
 const LEFT = 'seveneleven-unsaved';
 async function start(given) {
   state = given || await call('state');
+  session.put('state', state);
   if (!(state.version >= 3)) throw new Error('구글 서버 코드가 예전 것입니다. 새 Code.gs를 붙여 넣고 새 버전으로 배포해 주세요.');
   let left = null;
   try { left = JSON.parse(sessionStorage.getItem(LEFT)); sessionStorage.removeItem(LEFT); } catch { /* 없음 */ }
   if (left && left.rev === state.rev) { state.content = left.content; setTimeout(() => { save(); toast('로그아웃되기 전에 바꾼 내용을 이어서 저장했습니다.'); }); }
+  render();
+}
+function render() {
   document.body.className = '';
   app.replaceChildren(
     el('header', { class: 'top' }, el('div', { class: 'top-in' },
@@ -35,8 +39,30 @@ async function start(given) {
     el('main', { class: 'wrap' }, el('div', { class: 'tabs', role: 'tablist' }, Object.entries(TABS).map(([k, [name]]) => el('button', { type: 'button', role: 'tab', 'data-tab': k, onclick: () => openTab(k) }, name))), el('div', { id: 'view' })));
   openTab(tab);
 }
+// 지난번 내용으로 화면을 먼저 열고, 서버의 답이 오면 맞춰 봅니다. 그사이에 바꾼 것은 답이 온 뒤에 저장합니다.
+function settle(next) {
+  if (next.rev === state.rev) {
+    const old = state.version;
+    Object.assign(state, { version: next.version, today: next.today, versions: next.versions });
+    session.put('state', state);
+    if (!$('dialog[open]') && (old !== next.version || tab === 'backup')) redraw();
+    return;
+  }
+  const busy = waiting > 0 || $('dialog[open]');
+  waiting++;
+  state = next; // 다른 기기에서 먼저 바꿨습니다. 기다리던 저장은 보내지 않습니다
+  session.put('state', state);
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  render();
+  if (busy) toast('다른 기기에서 바꾼 내용이 있어 새로 불러왔습니다. 바꾸던 것은 한 번 더 해 주세요.');
+}
+// 새 서버 코드가 있어야 하는 기능 앞에서 알려 줍니다.
+const fresh4 = () => state.version >= 4;
+const needNew = () => el('p', { class: 'hint warn' }, '이 기능은 새 서버 코드(4판)를 배포한 뒤에 쓸 수 있습니다.');
 function openTab(name) {
-  tab = name;
+  tab = TABS[name] ? name : 'sites';
+  name = tab;
+  history.replaceState(null, '', `#${name}`);
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.tab === name);
   $('#view').replaceChildren(el('p', { class: 'empty' }, '불러오는 중입니다…'));
   attempt(TABS[name][1])();
@@ -47,8 +73,9 @@ const redraw = () => TABS[tab][1]();
 // 바꾸면 바로 저장되어 메인 화면에 나옵니다. 연달아 바꾸면 마지막 내용만 보냅니다.
 const keepLeft = (rev, content) => { try { sessionStorage.setItem(LEFT, JSON.stringify({ rev, content })); } catch { /* 저장 공간 부족 */ } };
 function save(keep = false) {
-  const content = structuredClone(state.content), turn = ++waiting;
+  const base = state, content = structuredClone(state.content), turn = ++waiting;
   saving = saving.then(async () => {
+    if (base !== state) return; // 그사이에 내용을 새로 불러왔습니다
     if (turn !== waiting && !keep) return; // 더 나중에 바꾼 내용이 뒤에서 기다립니다
     const rev = state.rev, send = () => api('save', { content, rev, keep });
     try { state.rev = (await send()).rev; } catch (e) {
@@ -62,7 +89,7 @@ function save(keep = false) {
       toast(e.status === 409 || e.status === 400 ? e.message : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 바꿔 주세요.');
       await start().catch(() => {});
     }
-  }).then(() => { if (turn === waiting) { session.put('home', null); showSaved('저장했습니다'); } });
+  }).then(() => { if (turn === waiting) { session.put('home', null); session.put('state', state); showSaved('저장했습니다'); } });
   redraw();
   showSaved('저장하는 중…');
   return saving;
@@ -111,7 +138,7 @@ function repoOf(url) {
 const isAdminLink = (l) => /관리자$/.test(l.name);
 // 직접 만든 페이지가 실제로 열리는지 확인합니다. 같은 주소(github.io)의 페이지라 이 화면에서 바로 물어볼 수 있습니다.
 const health = new Map(); // 주소 -> 열리면 true, 없는 페이지면 false
-async function checkSites() {
+async function askSites() {
   const urls = [...new Set(state.content.groups.flatMap((g) => g.links).map((l) => l.url).filter((u) => { try { return new URL(u).origin === location.origin; } catch { return false; } }))];
   const waiting = [...urls];
   let unknown = 0;
@@ -120,8 +147,11 @@ async function checkSites() {
       try { health.set(u, (await fetch(u, { method: 'HEAD', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15000) })).ok); } catch { health.delete(u); unknown++; }
     }
   }));
+  return { urls, unknown, bad: urls.filter((u) => health.get(u) === false) };
+}
+async function checkSites() {
+  const { urls, unknown, bad: { length: bad } } = await askSites();
   if (tab === 'sites') sitesTab();
-  const bad = urls.filter((u) => health.get(u) === false).length;
   toast(bad ? `열리지 않는 링크가 ${bad}개 있습니다.` : unknown ? `${unknown}개는 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.` : `링크 ${urls.length}개가 모두 열립니다.`);
 }
 function sitesTab() {
@@ -221,11 +251,63 @@ function screenTab() {
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '메모'), button('메모 추가', () => editNotice(), 'small')),
       c.notices.length ? c.notices.map((n, i) => el('div', { class: 'row' }, el('button', { type: 'button', class: 'open', onclick: () => editNotice(n) }, n.title, el('small', {}, noticeState(n))), arrows(c.notices, i, n.title))) : el('p', { class: 'hint' }, '적어 둔 메모가 없습니다.')),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '상단 문구'), button('수정', () => editor('상단 문구 수정', [field('문구', 'greeting', c.greeting, { maxlength: 100 }, '비워 두면 표시하지 않습니다.')], (f) => { c.greeting = f.greeting.trim(); save(); }), 'small')), el('p', { class: 'hint' }, c.greeting || '표시하지 않음')),
+    el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '제목과 메뉴 이름'), fresh4() && button('수정', editWords, 'small')),
+      fresh4() ? el('p', { class: 'hint' }, ['heading', 'main', 'plan', 'life', 'tools'].map((k) => c.words?.[k] || WORDS[k]).join(' · ')) : needNew()),
     el('div', { class: 'panel-head' }, el('h2', {}, '링크 묶음'), button('묶음 추가', () => editGroup(), 'small')),
     el('p', { class: 'hint' }, '이름을 누르면 수정하고, 끌어 놓으면 순서나 묶음이 바뀝니다.'),
+    el('input', { class: 'find', type: 'search', placeholder: '링크 이름이나 주소로 찾기', 'aria-label': '링크 찾기', value: finding, oninput: (e) => { finding = e.target.value; findLinks(); } }),
     el('div', { class: 'edit-groups' }, c.groups.map((g, i) => dropZone(el('section', { class: 'panel' },
       el('div', { class: 'panel-head' }, el('h3', {}, g.name), arrows(c.groups, i, g.name), button('이름', () => editGroup(g), 'small'), button('링크 추가', () => editLink(g), 'small'), button('삭제', () => deleteGroup(g), 'small danger')),
       g.links.map((l, j) => linkRow(g, l, j))), (from, moving) => { from.links.splice(from.links.indexOf(moving), 1); g.links.push(moving); }))));
+  findLinks();
+}
+let finding = '';
+function findLinks() {
+  const word = finding.trim().toLowerCase(), panels = [...document.querySelectorAll('.edit-groups > .panel')];
+  state.content.groups.forEach((g, i) => {
+    let n = 0;
+    [...panels[i].querySelectorAll('.row')].forEach((row, j) => { const l = g.links[j], on = !word || `${l.name} ${l.url}`.toLowerCase().includes(word); row.hidden = !on; if (on) n++; });
+    panels[i].hidden = Boolean(word) && !n;
+  });
+}
+// 제목과 상단 메뉴의 이름. 비워 두면 처음 이름을 씁니다.
+function editWords() {
+  const c = state.content, w = c.words || {}, names = { heading: '메인 화면의 큰 제목', main: '메뉴 1', plan: '메뉴 2', life: '메뉴 3', tools: '메뉴 4' };
+  editor('제목과 메뉴 이름', [el('p', { class: 'hint' }, '비워 두면 처음 이름이 나옵니다.'), ...Object.entries(names).map(([k, label]) => field(label, k, w[k], { maxlength: 20, placeholder: WORDS[k] }))],
+    (f) => { c.words = { ...w, ...Object.fromEntries(Object.keys(names).map((k) => [k, f[k].trim()])) }; save(); });
+}
+
+// ---------- 업무 도구 ----------
+// 고친 적이 없으면 처음 목록을 보여 주고, 처음 고칠 때 전체를 옮겨 담습니다.
+let firstTools = [];
+const toolsOf = () => (state.content.tools?.length ? state.content.tools : (state.content.tools = structuredClone(firstTools)));
+function editTool(id) {
+  const t = (state.content.tools?.length ? state.content.tools : firstTools).find((x) => x.id === id);
+  editor(t ? '업무 도구 수정' : '업무 도구 추가', [
+    field('이름', 'name', t?.name, { required: true, maxlength: 30 }), field('설명(선택)', 'note', t?.note, { maxlength: 120 }),
+    field('주소', 'url', t?.url, { required: true, placeholder: 'https://' }, '다른 사이트는 https:// 주소를, 저장소의 tools 폴더에 올린 파일은 tools/파일이름.html을 적습니다. 파일 이름은 영어와 숫자로 짓습니다.'),
+    tick('목록에서 숨기기', 'hidden', t?.hidden),
+  ], (f) => {
+    const url = f.url.trim(), next = { id: t?.id || newId(), name: f.name.trim(), note: f.note.trim(), url: /^(studio\.html|tools\/[\w-]{1,60}\.html)$/.test(url) ? url : checkUrl(url, true), hidden: !!f.hidden };
+    if (!next.name) throw new Error('이름을 입력해 주세요.');
+    const arr = toolsOf(), i = arr.findIndex((x) => x.id === next.id);
+    if (i < 0) arr.push(next); else arr[i] = next;
+    save();
+  }, t && (() => { const arr = toolsOf(); if (arr.length < 2) return toast('도구는 하나 이상 있어야 합니다. 대신 숨길 수 있습니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
+}
+async function toolsTab() {
+  if (!firstTools.length) firstTools = (await import('./tool-list.js?v=20270101a')).TOOLS;
+  if (tab !== 'tools') return;
+  if (!fresh4()) return $('#view').replaceChildren(el('section', { class: 'panel' }, el('h2', {}, '업무 도구 목록'), needNew()));
+  const c = state.content, own = Boolean(c.tools?.length), arr = own ? c.tools : firstTools, shift = (i, step) => { if (arr[i + step]) move(toolsOf(), i, step); };
+  $('#view').replaceChildren(bar(), el('section', { class: 'panel' },
+    el('div', { class: 'panel-head' }, el('h2', {}, '업무 도구 목록'), button('도구 추가', () => editTool(), 'small'),
+      own && button('처음 상태로', () => { if (confirm('고친 도구 목록을 버리고 처음 상태로 되돌릴까요?')) { c.tools = []; save(); } }, 'small danger')),
+    el('p', { class: 'hint' }, '업무 도구 화면에 이 순서대로 나옵니다. 이름을 누르면 이름, 설명, 주소를 바꿀 수 있습니다.'),
+    arr.map((t, i) => el('div', { class: `row ${t.hidden ? 'off' : ''}` }, el('button', { type: 'button', class: 'open', onclick: () => editTool(t.id) }, t.name, el('small', {}, [t.note, t.hidden && '숨김'].filter(Boolean).join(' · '))),
+      el('button', { type: 'button', class: 'icon', 'aria-label': `${t.name} 위로`, onclick: () => shift(i, -1) }, '▲'), el('button', { type: 'button', class: 'icon', 'aria-label': `${t.name} 아래로`, onclick: () => shift(i, 1) }, '▼')))),
+  el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '목록 위의 안내 글'), button('수정', () => editor('안내 글 수정', [el('label', { class: 'field' }, el('span', {}, '안내 글'), el('textarea', { name: 'lead', rows: 4, maxlength: 300, value: c.words?.lead || '' }), el('small', {}, '비워 두면 처음 안내 글이 나옵니다.'))], (f) => { c.words = { ...c.words, lead: f.lead.trim() }; save(); }), 'small')),
+    el('p', { class: 'hint' }, c.words?.lead || '처음 안내 글을 씁니다.')));
 }
 
 // ---------- 플랜 ----------
@@ -294,7 +376,7 @@ function editStyle(id) {
   }, p && (() => { const arr = styles(); if (arr.length < 2) return toast('그림 방식은 하나 이상 있어야 합니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function studioTab() {
-  if (!basic.length) basic = (await import('./prompts.js?v=20261230b')).PROMPTS;
+  if (!basic.length) basic = (await import('./prompts.js?v=20270101a')).PROMPTS;
   if (tab !== 'studio') return;
   const own = Boolean(state.content.prompts?.length), arr = own ? state.content.prompts : basic;
   const shift = (i, step) => { if (arr[i + step]) move(styles(), i, step); };
@@ -315,9 +397,24 @@ async function devicesTab(given) {
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, `로그인한 기기 ${devices.length}대`), devices.length > 1 && button('다른 기기 모두 로그아웃', kick('others', '이 기기만 남기고 모두 로그아웃할까요?'), 'small')),
       el('p', { class: 'hint' }, '모르는 기기가 있으면 로그아웃하고 비밀번호를 바꾸세요. 비밀번호를 바꾸면 모든 기기에서 로그아웃됩니다.'),
       devices.map((s) => el('div', { class: 'row' }, el('span', { class: 'open' }, s.device, el('small', {}, `${s.current ? '지금 이 기기 · ' : ''}${s.persistent ? '자동 접속' : '일반 접속'} · ${when(s.lastSeen)}`)), !s.current && button('로그아웃', kick(s.id, `${s.device}에서 로그아웃할까요?`), 'small')))),
+    passwordPanel(),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '접속 기록')), el('p', { class: 'hint' }, '최근 300건을 보여 줍니다. 90일이 지난 기록은 자동으로 지워집니다.'),
       el('div', { class: 'scroll' }, el('table', { class: 'log' }, el('thead', {}, el('tr', {}, ['일시', '내용', '상세'].map((h) => el('th', {}, h)))),
         el('tbody', {}, logs.map((l) => el('tr', {}, el('td', {}, when(l.at)), el('td', { class: `status ${/실패/.test(l.kind) ? 'bad' : ''}` }, l.kind), el('td', {}, l.detail))))))));
+}
+
+function passwordPanel() {
+  const change = () => {
+    const secret = (label, name, auto, hint) => field(label, name, '', { type: 'password', required: true, autocomplete: auto, maxlength: 100, ...(name === 'password' ? {} : { minlength: 12 }) }, hint);
+    editor('비밀번호 바꾸기', [secret('지금 비밀번호', 'password', 'current-password'), secret('새 비밀번호', 'next', 'new-password', '12자 이상. 다른 사이트에서 쓰지 않는 것으로 정합니다.'), secret('새 비밀번호 한 번 더', 'again', 'new-password')], async (f) => {
+      if (f.next !== f.again) throw new Error('새 비밀번호 두 칸이 서로 다릅니다.');
+      await call('password', { password: f.password, next: f.next });
+      toast('비밀번호를 바꿨습니다. 다른 기기는 모두 로그아웃했습니다.');
+      if (tab === 'devices') devicesTab();
+    });
+  };
+  return el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '비밀번호'), fresh4() && button('바꾸기', change, 'small')),
+    fresh4() ? el('p', { class: 'hint' }, '이 기기는 그대로 두고 다른 기기는 모두 로그아웃합니다. 잊었을 때는 Apps Script의 스크립트 속성 ADMIN_PASSWORD에서 새로 정합니다.') : needNew());
 }
 
 // ---------- Claude ----------
@@ -402,6 +499,12 @@ async function arrange(groups) {
   await save(true);
   toast('새 분류로 옮겼습니다. 되돌리려면 백업·되돌리기를 여세요.');
 }
+async function download() {
+  const all = fresh4() ? await call('backup') : state.content;
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' })), download: `7even-11even-${fresh4() ? '전체' : ''}백업-${state.today}.json` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
 function backupTab() {
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: attempt(async () => {
     const f = file.files[0];
@@ -409,6 +512,8 @@ function backupTab() {
     if (!f) return;
     let content;
     try { content = JSON.parse(await f.text()); } catch { throw new Error('7even-11even 백업 파일이 아닙니다.'); }
+    const life = content?.life?.v === 1 ? content.life : null;
+    if (life && content.content) content = content.content; // 전체 백업 파일
     if (!Array.isArray(content?.groups)) throw new Error('7even-11even 백업 파일이 아닙니다.');
     if (content.arrange) return arrange(content.groups);
     if (content.append) return addGroups(content.groups);
@@ -416,23 +521,103 @@ function backupTab() {
     await saving;
     await call('save', { content, rev: state.rev, keep: true });
     session.put('home', null);
+    if (life && confirm('인생 후반전도 이 파일의 내용으로 바꿀까요? 취소하면 메인 화면 내용만 바꿉니다.')) {
+      await call('life/save', { data: life, rev: (await call('life')).rev, keep: true });
+      session.put('life', null);
+    }
     tab = 'screen';
     await start();
     toast('불러왔습니다.');
   }) });
   $('#view').replaceChildren(
-    el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '백업 파일'), button('내려받기', async () => {
+    el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '백업 파일'), button('내려받기', attempt(async () => {
       await saving;
-      const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(state.content, null, 2)], { type: 'application/json' })), download: `7even-11even-백업-${state.today}.json` });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }), button('불러오기', () => file.click()), file), el('p', { class: 'hint' }, '링크, 메모, 직접 적은 플랜, 그림 방식이 담깁니다. 구글 캘린더 일정은 들어가지 않습니다.')),
+      await download();
+    })), button('불러오기', () => file.click()), file), el('p', { class: 'hint' }, fresh4() ? '링크, 메모, 직접 적은 플랜, 업무 도구, 그림 방식, 인생 후반전이 파일 하나에 담깁니다. 구글 캘린더 일정은 들어가지 않습니다. 받은 파일은 외장하드의 비공개 폴더에 둡니다.' : '링크, 메모, 직접 적은 플랜, 그림 방식이 담깁니다. 구글 캘린더 일정은 들어가지 않습니다.')),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '바꾸기 전 내용')), el('p', { class: 'hint' }, '내용을 바꾸면 바꾸기 전 것을 한 시간에 한 번씩, 스무 개까지 남깁니다.'),
       state.versions.length ? state.versions.map((v) => el('div', { class: 'row' }, el('span', { class: 'open' }, when(v.at), el('small', {}, v.note)),
         button('이 상태로 되돌리기', attempt(async () => { if (!confirm('메인 화면을 이 상태로 되돌릴까요? 지금 내용도 여기에 남습니다.')) return; await saving; await start(await call('revert', { id: v.id })); session.put('home', null); toast('되돌렸습니다.'); }), 'small'))) : el('p', { class: 'hint' }, '아직 남긴 내용이 없습니다.')));
 }
 
+// ---------- 점검 ----------
+// 고장 난 곳과 할 일을 한 화면에서 알려 줍니다. 여기서는 아무것도 바꾸지 않습니다.
+const FILES = 'seveneleven-files-';
+const grab = (path) => fetch(path, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20000) });
+// 올라간 파일이 빠짐없이 같은 판인지 봅니다. 목록과 판 번호는 sw.js에 있습니다.
+async function checkFiles() {
+  const res = await grab('sw.js'), text = res.ok ? await res.text() : '', version = /VERSION = '(\w+)'/.exec(text)?.[1];
+  if (!version) return { ok: false, text: 'sw.js를 읽지 못했습니다.', todo: '깃허브 올릴 자료 안의 내용 전체를 다시 올립니다.' };
+  const list = [...new Set([...text.matchAll(/'(\w[\w/-]*\.(?:html|css|js|png))'/g)].map((m) => m[1]))], bad = [];
+  await Promise.all(list.map(async (path) => {
+    const r = await grab(path), body = r.ok && /\.(html|js)$/.test(path) ? await r.text() : '';
+    if (!r.ok || [...body.matchAll(/\?v=(\w+)/g)].some((m) => m[1] !== version)) bad.push(path);
+  }));
+  if (bad.length) return { ok: false, text: `올라간 파일 ${list.length}개 가운데 ${bad.length}개가 없거나 예전 것입니다: ${bad.slice(0, 5).join(', ')}${bad.length > 5 ? ' 등' : ''}`, todo: '방금 올렸다면 10분 뒤에 다시 점검합니다. 그대로면 깃허브 올릴 자료 안의 내용 전체를 다시 올립니다.' };
+  if (version !== VERSION) return { ok: false, text: `새 화면(${version})이 올라와 있는데 지금 화면은 ${VERSION}입니다.`, todo: '아래의 이 기기에 새로 받기를 누릅니다.' };
+  return { ok: true, text: `${list.length}개 모두 ${version}판입니다.` };
+}
+async function checkDevice() {
+  if (!('caches' in window) || !navigator.serviceWorker) return { ok: false, text: '이 브라우저는 화면을 기기에 보관하지 못합니다.', todo: '크롬, 엣지, 사파리의 일반 창에서 엽니다.' };
+  const names = (await caches.keys()).filter((k) => k.startsWith(FILES)), now = names.includes(FILES + VERSION) ? (await (await caches.open(FILES + VERSION)).keys()).length : 0;
+  return now && navigator.serviceWorker.controller ? { ok: true, text: `화면 파일 ${now}개를 이 기기에 내려받아 두었습니다.` } : { ok: false, text: '아직 내려받지 않았습니다.', todo: '잠시 뒤 다시 점검합니다. 그대로면 아래의 이 기기에 새로 받기를 누릅니다.' };
+}
+async function renew() {
+  for (const k of await caches.keys()) if (k.startsWith('seveneleven-')) await caches.delete(k);
+  const r = await navigator.serviceWorker?.getRegistration();
+  await r?.unregister();
+  location.reload();
+}
+function linkNotes() {
+  const all = state.content.groups.filter((g) => g.id !== 'fav').flatMap((g) => g.links), seen = new Map();
+  for (const l of all) { const u = l.url.replace(/\/(index\.html)?$/, ''); seen.set(u, [...(seen.get(u) || []), l.name]); }
+  const twice = [...seen.values()].filter((n) => n.length > 1);
+  return twice.length ? { ok: false, text: `주소가 같은 링크가 있습니다: ${twice.slice(0, 3).map((n) => n.join(', ')).join(' / ')}`, todo: '일부러 둔 것이 아니면 메인 화면 탭에서 하나를 지웁니다.' } : { ok: true, text: `링크 ${all.length}개에 겹치는 주소가 없습니다.` };
+}
+async function checkTab() {
+  const list = el('div'), rows = [];
+  const line = (name) => { const r = el('div', { class: 'row check' }, el('b', { class: 'status wait' }, '확인 중'), el('span', { class: 'open' }, name, el('small', {}, '잠시만 기다려 주세요.'))); rows.push(r); return r; };
+  const put = (row, { ok, text, todo }) => { const mark = $('b', row); mark.className = `status ${ok ? 'good' : 'warn'}`; mark.textContent = ok ? '정상' : '확인'; $('small', row).replaceChildren(text, todo ? el('em', {}, todo) : ''); };
+  const run = async (row, fn) => { try { put(row, await fn()); } catch (e) { put(row, { ok: false, text: e.status === undefined ? '확인하지 못했습니다. 인터넷 연결을 확인해 주세요.' : e.message }); } };
+  const head = el('p', { class: 'hint', role: 'status' }, '점검하는 중입니다…');
+  const names = ['서버 코드', '구글 캘린더', '백업', '저장 공간', '로그인', '올라간 화면 파일', '이 기기에 내려받은 화면', '직접 만든 웹페이지', '겹치는 링크'];
+  const [server, cal, back, room, login, files, device, pages, links] = names.map(line);
+  list.append(...rows);
+  $('#view').replaceChildren(el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '사이트 점검'), button('다시 점검', () => checkTab(), 'small')), head, list),
+    el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '이 기기에 내려받은 화면'), button('이 기기에 새로 받기', attempt(renew), 'small')),
+      el('p', { class: 'hint' }, '화면 파일을 기기에 내려받아 두어 바로 열립니다. 새 화면을 올리면 저절로 다시 받습니다. 화면이 이상하게 보일 때만 누르세요. 로그인과 적어 둔 내용은 그대로입니다.')));
+  const since = (ms) => Math.floor((Date.now() - ms) / 864e5);
+  await Promise.all([
+    (async () => {
+      let c;
+      try { c = await call('check'); } catch (e) {
+        put(server, e.status === 404 ? { ok: false, text: '예전 코드입니다.', todo: '새 Code.gs를 붙여 넣고 배포 > 배포 관리 > 연필 > 새 버전으로 배포합니다.' } : { ok: false, text: e.message });
+        for (const r of [cal, back, room, login]) put(r, { ok: false, text: '서버 코드를 먼저 확인해 주세요.' });
+        return;
+      }
+      const used = Math.round(Math.max(c.size / c.max, c.lifeSize / c.lifeMax) * 100);
+      put(server, { ok: true, text: `${c.version}판이 작동하고 있습니다.` });
+      put(cal, c.calendar > 0 ? { ok: true, text: `캘린더 ${c.calendar}개를 읽습니다.` } : c.calendar === 0 ? { ok: false, text: '보여 주는 캘린더가 없습니다.', todo: '플랜 탭에서 캘린더를 고릅니다.' } : { ok: false, text: '캘린더를 읽지 못했습니다.', todo: 'Apps Script에서 setup을 다시 실행해 권한을 허용합니다.' });
+      put(back, c.backup && since(c.backup) <= 60 ? { ok: true, text: `마지막으로 내려받은 날: ${when(c.backup)}` } : { ok: false, text: c.backup ? `내려받은 지 ${since(c.backup)}일이 지났습니다.` : '전체 백업을 내려받은 기록이 없습니다.', todo: '백업·되돌리기 탭에서 내려받기를 누릅니다.' });
+      put(room, { ok: used < 80, text: `가장 많이 쓴 곳이 ${used}%입니다. 되돌릴 수 있는 내용은 ${c.versions}개입니다.`, todo: used < 80 ? '' : '지난 플랜과 쓰지 않는 링크를 지웁니다.' });
+      put(login, { ok: c.fails < 5, text: c.fails ? `최근 7일 동안 비밀번호가 틀린 적이 ${c.fails}번 있습니다.` : '최근 7일 동안 비밀번호가 틀린 적이 없습니다.', todo: c.fails < 5 ? '' : '내가 한 것이 아니면 로그인한 기기 탭에서 비밀번호를 바꿉니다.' });
+    })(),
+    run(files, checkFiles), run(device, checkDevice), run(links, async () => linkNotes()),
+    run(pages, async () => { const { urls, bad, unknown } = await askSites(); return bad.length ? { ok: false, text: `열리지 않는 페이지가 ${bad.length}개 있습니다.`, todo: '웹페이지 관리 탭에서 표시된 링크를 고칩니다.' } : { ok: !unknown, text: unknown ? `${unknown}개는 확인하지 못했습니다.` : `${urls.length}개가 모두 열립니다.` }; }),
+  ]);
+  const n = rows.filter((r) => $('.warn', r)).length;
+  head.textContent = n ? `확인할 것이 ${n}가지 있습니다. 나머지는 정상입니다.` : '모두 정상입니다. 따로 할 일이 없습니다.';
+}
+
 async function open() {
+  const last = session.get('state')?.data;
+  let left = null;
+  try { left = sessionStorage.getItem(LEFT); } catch { /* 없음 */ }
+  if (last?.version >= 3 && !left) try {
+    state = last;
+    render();
+    saving = call('state').then(settle, (e) => toast(e.message));
+    return;
+  } catch (e) { console.error(e); } // 보관한 내용이 잘못됐으면 새로 받습니다
   app.replaceChildren(el('p', { class: 'empty' }, '불러오는 중입니다…'));
   try { await start(); } catch (e) { app.replaceChildren(el('div', { class: 'empty' }, el('p', {}, e.message), el('div', { class: 'actions center' }, button('다시 시도', open), el('a', { class: 'btn', href: 'index.html' }, '메인 화면')))); }
 }
