@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; form-action 'self'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#fffdf9">
+<title>일정 | 7even-11even</title>
+<link rel="icon" href="static/icon-192.png">
+<link rel="apple-touch-icon" href="static/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="7even-11even">
+<link rel="manifest" href="static/manifest.webmanifest">
+<script defer src="static/install.js?v=20270101b"></script>
+<script src="static/guard.js?v=20270101b"></script>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="modulepreload" href="static/schedule.js?v=20270101b">
+<link rel="modulepreload" href="static/agenda.js?v=20270101b">
+<link rel="modulepreload" href="static/days.js?v=20270101b">
+<link rel="modulepreload" href="static/calendar.js?v=20270101b">
+<link rel="modulepreload" href="static/common.js?v=20270101b">
+<link rel="modulepreload" href="static/config.js?v=20270101b">
+<link rel="stylesheet" href="static/style.css?v=20270101b">
+<script defer src="static/inapp.js?v=20270101b"></script>
+<script type="module" src="static/schedule.js?v=20270101b"></script>
+</head>
+<body class="page">
+<header class="top">
+  <div class="top-in"><a class="logo" href="index.html" data-page><span class="brand"><i>7</i>even – <i>11</i>even</span></a><a class="btn small manage" href="admin.html">관리</a></div>
+  <nav class="menu" aria-label="주 메뉴"><a href="index.html" data-page>메인</a><a href="schedule.html" data-page aria-current="page">일정</a><a href="plan.html" data-page>플랜</a><a href="life.html" data-page>인생후반전</a><a href="tools.html" data-page>업무도구</a></nav>
+</header>
+<main class="wrap agenda">
+  <div class="cal-head"><h1 class="page-title" id="title">일정</h1>
+    <div class="cal-move"><button id="prev" class="btn small" type="button" aria-label="이전">‹</button><button id="today" class="btn small" type="button">오늘</button><button id="next" class="btn small" type="button" aria-label="다음">›</button></div>
+    <div class="cal-tools"><button id="refresh" class="btn small" type="button">새로 고침</button><a id="doc" class="btn small" target="_blank" rel="noopener noreferrer" hidden>문서에서 고치기</a></div></div>
+  <div class="bar"><div class="switch" role="group" aria-label="보기 고르기"><button type="button" data-view="month">월간</button><button type="button" data-view="week">주간</button><button type="button" data-view="all">전체</button></div>
+    <div class="switch" id="kinds" role="group" aria-label="종류 고르기"></div><input id="find" type="search" maxlength="30" placeholder="일정 찾기" aria-label="일정 찾기" autocomplete="off"></div>
+  <p id="note" class="hint" role="status" hidden></p>
+  <div id="view"></div>
+  <p id="state" class="hint"></p>
+</main>
+<footer class="foot"><div class="foot-in"><span>7even-11even</span></div></footer>
+</body>
+</html>

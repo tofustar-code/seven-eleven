@@ -142,6 +142,33 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .event a { display: inline-block; margin-top: 4px; color: var(--main); font-weight: 600; }
 .event small { display: block; color: var(--muted); }
 
+/* 일정(구글 문서)과 메인 화면의 오늘일정 */
+[data-kind=own] { --dot: #a5533a; } [data-kind=school] { --dot: #47695a; } [data-kind=class] { --dot: #4f6b86; }
+.red { color: var(--danger); } .off { color: var(--muted); text-decoration: line-through; }
+.today-box { grid-column: 1 / -1; display: grid; grid-template-columns: 124px 1fr; gap: 0 12px; align-items: baseline; padding: 16px 20px 10px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); }
+.today-box h2 { font-size: 22px; color: var(--main-dark); } .today-box h2 a { text-decoration: none; }
+.today-box ul { min-width: 0; margin: 0; padding: 0; list-style: none; } .today-box li { display: flex; gap: 4px 16px; padding: 5px 0; } .today-box li + li { border-top: 1px solid var(--beige); }
+.today-box .when { flex: none; width: 108px; color: var(--muted); } .today-box .now .when { color: var(--main-dark); font-weight: 700; } .today-box .when small { display: block; color: var(--danger); font-weight: 500; }
+.today-box li > div { flex: 1; min-width: 0; } .today-box .none { color: var(--muted); }
+.do { display: block; margin-bottom: 3px; padding-left: 10px; border-left: 3px solid var(--dot); } .now .do { font-weight: 500; }
+.do b { margin-right: 6px; font-variant-numeric: tabular-nums; } .do i { margin-right: 6px; color: var(--sage); font-size: 14px; font-style: normal; font-weight: 600; } .do small { margin-left: 8px; color: var(--muted); font-size: 14px; font-weight: 400; }
+.today-box p { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 20px; } .today-box p > * { min-height: 40px; padding: 0; border: 0; background: none; color: var(--main); font-size: 15px; font-weight: 600; line-height: 40px; text-decoration: underline; text-underline-offset: 4px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 16px; }
+.switch { display: flex; gap: 2px; padding: 3px; border-radius: var(--r); background: var(--beige); } .switch button { display: inline-flex; gap: 6px; align-items: center; min-height: 38px; padding: 4px 14px; border: 0; border-radius: 9px; background: none; font-weight: 500; white-space: nowrap; }
+.switch button[aria-pressed=true] { background: var(--card); color: var(--main-dark); font-weight: 700; box-shadow: 0 1px 4px #5a3a2433; }
+#find { width: 160px; min-height: 44px; margin-left: auto; padding: 6px 12px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--card); }
+.plans .day { min-height: 118px; gap: 3px; justify-content: flex-start; } .plans .rest { margin-top: -2px; color: var(--danger); font-size: 12px; }
+.agenda .chip { display: block; padding-left: 6px; border-left: 3px solid var(--dot); } .agenda .chip.on { opacity: .72; }
+.plans .chip span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; } .two > * { min-width: 0; scroll-margin-top: 12px; }
+.agenda .event h3 { font: 600 16px/1.5 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; } .agenda .event .dot { margin-top: 7px; } .event .part { margin-right: 6px; color: var(--sage); font-size: 14px; } .event .memo a { display: inline; }
+.event summary { color: var(--muted); cursor: pointer; }
+.week { margin-top: 16px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--card); } .week section { display: grid; grid-template-columns: 132px 1fr; gap: 4px 18px; padding: 10px 18px; } .week section + section { border-top: 1px solid var(--line); } .week .now { background: var(--beige); }
+.week h2 { padding-top: 7px; font-family: inherit; font-size: 17px; line-height: 1.5; } .week .long { background: var(--cream); } .week h2 small { display: block; font-size: 13px; } .week .hint { padding: 9px 0; } .week .event { padding: 7px 0; } .week .event:last-child { border: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; align-items: start; margin-top: 18px; } .cards button { min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; } .cards button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.cards ul { margin: 0; padding: 8px 12px; border-radius: var(--r); background: var(--card); list-style: none; } .cards li { display: flex; gap: 8px; padding: 4px 0; font-size: 15px; line-height: 1.45; } .cards b { flex: none; width: 50px; font-weight: 600; font-variant-numeric: tabular-nums; } .cards .chip span { white-space: normal; } .cards .gone { opacity: .65; } .cards .group { grid-column: auto; } .cards small { color: var(--muted); }
+#state { margin-top: 18px; }
+
 /* 이미지 만들기 */
 .studio section { margin-top: 36px; }
 .studio h2 { font-size: 25px; }
@@ -264,8 +291,14 @@ dialog h2 { font-size: 21px; }
   .day .num { flex: 0 0 26px; margin-inline: calc(50% - 13px); text-align: center; line-height: 26px; }
   .day.today .num { margin-block: 0; margin-left: calc(50% - 13px); }
   .cal-tools { margin-left: 0; }
+  .today-box { grid-template-columns: 1fr; padding: 12px 14px 6px; } .today-box p { grid-column: 1; }
+  #find { flex: 1 1 130px; margin-left: 0; } .two { grid-template-columns: 1fr; }
+  .plans .day { min-height: 60px; justify-content: center; } .plans .day .num { margin-bottom: 0; } .plans .rest { display: none; } .plans .chip { flex: none; width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: var(--dot); } .plans .chip span { display: none; }
+  .week section { grid-template-columns: 1fr; padding: 8px 14px; }
 }
+@media (max-width: 380px) { .menu { gap: 0 12px; } .switch button { padding: 4px 9px; } }
 @media (max-width: 520px) {
+  .today-box li { flex-direction: column; } .today-box .when { width: auto; } .today-box .when small { display: inline; margin-left: 8px; }
   .arc { top: 26px; }
   .arc text { font-size: 34px; }
   .arc circle { r: 7; }

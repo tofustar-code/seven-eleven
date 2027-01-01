@@ -1,7 +1,7 @@
 {
   "name": "7even-11even",
   "short_name": "7even-11even",
-  "description": "7even-11even 링크와 구글 캘린더 일정, 업무 도구",
+  "description": "7even-11even 링크와 오늘일정, 플랜, 업무도구",
   "lang": "ko",
   "start_url": "../index.html",
   "scope": "../",
@@ -14,8 +14,9 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "일정", "url": "../schedule.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
     { "name": "플랜", "url": "../plan.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
     { "name": "이미지 만들기", "url": "../studio.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "업무 도구", "url": "../tools.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    { "name": "업무도구", "url": "../tools.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -1,5 +1,5 @@
 // 모든 화면이 함께 쓰는 기능
-import { SERVER } from './config.js?v=20270101a';
+import { SERVER } from './config.js?v=20270101b';
 
 document.documentElement.dataset.ready = '1'; // guard.js에 화면 파일을 모두 읽었다고 알립니다
 
@@ -55,7 +55,7 @@ document.head.append(el('link', { rel: 'stylesheet', crossorigin: 'anonymous', h
 // ---------- 로그인 정보 ----------
 // 같은 github.io 주소를 쓰는 다른 사이트(더불어숲 등)와 섞이지 않도록 이름을 따로 씁니다.
 // 자동 접속을 고르면 이 기기에, 아니면 창을 닫을 때까지만 보관합니다. 화면을 바로 보여 주려고 마지막 내용도 같은 곳에 둡니다.
-const KEY = 'seveneleven-me', KEPT = ['seveneleven-state', 'seveneleven-home', 'seveneleven-calendar', 'seveneleven-life'], OLD = ['seveneleven-token', 'seveneleven-admin'];
+const KEY = 'seveneleven-me', KEPT = ['seveneleven-state', 'seveneleven-home', 'seveneleven-calendar', 'seveneleven-schedule', 'seveneleven-life'], OLD = ['seveneleven-token', 'seveneleven-admin'];
 const box = (kind) => { try { return window[kind]; } catch { return null; } }; // 저장소가 막힌 브라우저
 const local = box('localStorage'), tabOnly = box('sessionStorage');
 export const session = {
@@ -81,7 +81,7 @@ function deviceName() {
 }
 
 // ---------- 서버 요청 ----------
-const READS = new Set(['home', 'calendar', 'calendars', 'state', 'devices', 'claude', 'life', 'check', 'backup']);
+const READS = new Set(['home', 'schedule', 'calendar', 'calendars', 'state', 'devices', 'claude', 'life', 'check', 'backup']);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function api(action, body = {}) {
   if (!SERVER) throw Object.assign(new Error('아직 설정이 끝나지 않았습니다. config.js에 구글 웹 앱 주소를 넣어 주세요.'), { status: 503 });
@@ -125,6 +125,7 @@ export function dialog(title, content, { wide, onclose } = {}) {
 if (!onAdminPage) addEventListener('DOMContentLoaded', () => { const b = window.appInstall && $('.menu') && window.appInstall('btn small install'); if (b) $('.menu').append(b); });
 
 // ---------- 기기에 내려받은 화면 ----------
+// 자동 접속 기기에서는 저장 공간이 부족해도 받아 둔 화면을 먼저 지우지 않도록 브라우저에 부탁합니다.
 // sw.js가 화면 파일을 기기에 보관합니다. 새 판을 다 받으면 알려 주고, 누르면 새 화면으로 바꿉니다. 쓰던 것이 사라지지 않게 저절로 바꾸지는 않습니다.
 const worker = window.top === window ? navigator.serviceWorker : null;
 let registration = null;
@@ -132,16 +133,18 @@ worker?.addEventListener('message', (e) => {
   if (e.data?.version && e.data.version !== VERSION) toast('새 화면을 받았습니다.', el('button', { type: 'button', class: 'btn small', onclick: () => location.reload() }, '새 화면으로 바꾸기'));
 });
 if (worker) {
-  const register = () => worker.register(new URL('../sw.js', import.meta.url).pathname).then((r) => { registration = r; }).catch(() => {});
+  const register = () => worker.register(new URL('../sw.js', import.meta.url).pathname).then((r) => { registration = r; if (local?.getItem(KEY) && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); }).catch(() => {});
   if (document.readyState === 'complete') register(); else addEventListener('load', register);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) registration?.update().catch(() => {}); }); // 앱을 며칠씩 켜 두어도 새 판을 찾습니다
 }
 
 // 관리 화면에서 바꾼 이름을 메뉴와 제목에 넣습니다.
-const PAGE = { main: 'index.html', plan: 'plan.html', life: 'life.html', tools: 'tools.html' };
-export const WORDS = { heading: '7even – 11even', main: '메인', plan: '플랜', life: '인생 후반전', tools: '업무 도구' };
+const PAGE = { main: 'index.html', agenda: 'schedule.html', plan: 'plan.html', life: 'life.html', tools: 'tools.html' };
+export const WORDS = { heading: '7even – 11even', main: '메인', agenda: '일정', plan: '플랜', life: '인생 후반전', tools: '업무 도구' };
+// 상단 메뉴의 한글 이름은 늘 붙여 씁니다(사용자 결정, 2027-01-01). 화면 제목은 띄어 씁니다.
+const joined = (s) => (/[가-힣]/.test(s) ? s.replace(/\s+/g, '') : s);
 function applyWords(words) {
-  for (const [k, href] of Object.entries(PAGE)) { const a = $(`.menu a[href="${href}"]`); if (a) a.textContent = words?.[k] || WORDS[k]; }
+  for (const [k, href] of Object.entries(PAGE)) { const a = $(`.menu a[href="${href}"]`); if (a) a.textContent = joined(words?.[k] || WORDS[k]); }
   const hero = $('.hero h1'), key = $('.tool-cards') ? 'tools' : $(`.menu a[aria-current][href="${PAGE.life}"]`) ? 'life' : '';
   if (hero) hero.textContent = words?.heading || WORDS.heading;
   if (key) $('.page-title').textContent = words?.[key] || WORDS[key];

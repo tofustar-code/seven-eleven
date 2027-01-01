@@ -1,4 +1,4 @@
-import { $, api, dialog, el, lastDay, leave, logo, period, session, toast, VERSION, WORDS } from './common.js?v=20270101a';
+import { $, api, day, dialog, el, lastDay, leave, logo, period, session, toast, VERSION, WORDS } from './common.js?v=20270101b';
 
 const app = $('#app');
 const newId = () => crypto.randomUUID().slice(0, 8);
@@ -18,7 +18,7 @@ const button = (label, onclick, cls = '') => el('button', { type: 'button', clas
 } }, label);
 
 // ---------- 틀 ----------
-const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], tools: ['업무 도구', toolsTab], plans: ['플랜', plansTab], studio: ['이미지 만들기', studioTab], devices: ['로그인한 기기', devicesTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab], check: ['점검', checkTab] };
+const TABS = { sites: ['웹페이지 관리', sitesTab], screen: ['메인 화면', screenTab], tools: ['업무 도구', toolsTab], agenda: ['일정', agendaTab], plans: ['플랜', plansTab], studio: ['이미지 만들기', studioTab], devices: ['로그인한 기기', devicesTab], claude: ['Claude', claudeTab], backup: ['백업·되돌리기', backupTab], check: ['점검', checkTab] };
 // 저장하지 못한 채 로그아웃되면 이 창에 잠시 두었다가, 다시 로그인하면 이어서 저장합니다.
 const LEFT = 'seveneleven-unsaved';
 async function start(given) {
@@ -252,7 +252,7 @@ function screenTab() {
       c.notices.length ? c.notices.map((n, i) => el('div', { class: 'row' }, el('button', { type: 'button', class: 'open', onclick: () => editNotice(n) }, n.title, el('small', {}, noticeState(n))), arrows(c.notices, i, n.title))) : el('p', { class: 'hint' }, '적어 둔 메모가 없습니다.')),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '상단 문구'), button('수정', () => editor('상단 문구 수정', [field('문구', 'greeting', c.greeting, { maxlength: 100 }, '비워 두면 표시하지 않습니다.')], (f) => { c.greeting = f.greeting.trim(); save(); }), 'small')), el('p', { class: 'hint' }, c.greeting || '표시하지 않음')),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '제목과 메뉴 이름'), fresh4() && button('수정', editWords, 'small')),
-      fresh4() ? el('p', { class: 'hint' }, ['heading', 'main', 'plan', 'life', 'tools'].map((k) => c.words?.[k] || WORDS[k]).join(' · ')) : needNew()),
+      fresh4() ? el('p', { class: 'hint' }, ['heading', 'main', 'agenda', 'plan', 'life', 'tools'].map((k) => c.words?.[k] || WORDS[k]).join(' · ')) : needNew()),
     el('div', { class: 'panel-head' }, el('h2', {}, '링크 묶음'), button('묶음 추가', () => editGroup(), 'small')),
     el('p', { class: 'hint' }, '이름을 누르면 수정하고, 끌어 놓으면 순서나 묶음이 바뀝니다.'),
     el('input', { class: 'find', type: 'search', placeholder: '링크 이름이나 주소로 찾기', 'aria-label': '링크 찾기', value: finding, oninput: (e) => { finding = e.target.value; findLinks(); } }),
@@ -272,8 +272,8 @@ function findLinks() {
 }
 // 제목과 상단 메뉴의 이름. 비워 두면 처음 이름을 씁니다.
 function editWords() {
-  const c = state.content, w = c.words || {}, names = { heading: '메인 화면의 큰 제목', main: '메뉴 1', plan: '메뉴 2', life: '메뉴 3', tools: '메뉴 4' };
-  editor('제목과 메뉴 이름', [el('p', { class: 'hint' }, '비워 두면 처음 이름이 나옵니다.'), ...Object.entries(names).map(([k, label]) => field(label, k, w[k], { maxlength: 20, placeholder: WORDS[k] }))],
+  const c = state.content, w = c.words || {}, names = { heading: '메인 화면의 큰 제목', main: '메뉴 1', ...(state.version >= 5 ? { agenda: '메뉴 2' } : {}), plan: '메뉴 3', life: '메뉴 4', tools: '메뉴 5' };
+  editor('제목과 메뉴 이름', [el('p', { class: 'hint' }, '비워 두면 처음 이름이 나옵니다. 상단 메뉴의 한글 이름은 붙여 써서 나옵니다.'), ...Object.entries(names).map(([k, label]) => field(label, k, w[k], { maxlength: 20, placeholder: WORDS[k] }))],
     (f) => { c.words = { ...w, ...Object.fromEntries(Object.keys(names).map((k) => [k, f[k].trim()])) }; save(); });
 }
 
@@ -296,7 +296,7 @@ function editTool(id) {
   }, t && (() => { const arr = toolsOf(); if (arr.length < 2) return toast('도구는 하나 이상 있어야 합니다. 대신 숨길 수 있습니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function toolsTab() {
-  if (!firstTools.length) firstTools = (await import('./tool-list.js?v=20270101a')).TOOLS;
+  if (!firstTools.length) firstTools = (await import('./tool-list.js?v=20270101b')).TOOLS;
   if (tab !== 'tools') return;
   if (!fresh4()) return $('#view').replaceChildren(el('section', { class: 'panel' }, el('h2', {}, '업무 도구 목록'), needNew()));
   const c = state.content, own = Boolean(c.tools?.length), arr = own ? c.tools : firstTools, shift = (i, step) => { if (arr[i + step]) move(toolsOf(), i, step); };
@@ -308,6 +308,21 @@ async function toolsTab() {
       el('button', { type: 'button', class: 'icon', 'aria-label': `${t.name} 위로`, onclick: () => shift(i, -1) }, '▲'), el('button', { type: 'button', class: 'icon', 'aria-label': `${t.name} 아래로`, onclick: () => shift(i, 1) }, '▼')))),
   el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '목록 위의 안내 글'), button('수정', () => editor('안내 글 수정', [el('label', { class: 'field' }, el('span', {}, '안내 글'), el('textarea', { name: 'lead', rows: 4, maxlength: 300, value: c.words?.lead || '' }), el('small', {}, '비워 두면 처음 안내 글이 나옵니다.'))], (f) => { c.words = { ...c.words, lead: f.lead.trim() }; save(); }), 'small')),
     el('p', { class: 'hint' }, c.words?.lead || '처음 안내 글을 씁니다.')));
+}
+
+// ---------- 일정 ----------
+// 일정은 구글 문서에서 적고 고칩니다. 여기서는 읽을 문서와 메인 화면에 보일지만 정합니다.
+async function agendaTab() {
+  if (!(state.version >= 5)) return $('#view').replaceChildren(el('section', { class: 'panel' }, el('h2', {}, '일정 문서'), el('p', { class: 'hint warn' }, '이 기능은 새 서버 코드(5판)와 appsscript.json을 넣고 setup을 실행한 뒤 배포하면 쓸 수 있습니다.')));
+  const got = await call('schedule', { fresh: true });
+  if (tab !== 'agenda') return;
+  const days = got.events.map((e) => e.d), set = async (body) => { await call('schedule/set', body); session.put('schedule', null); toast('저장했습니다.'); await agendaTab(); };
+  $('#view').replaceChildren(el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '일정 문서'), el('a', { class: 'btn small', href: got.url, target: '_blank', rel: 'noopener noreferrer' }, '문서 열기'),
+    button('주소 바꾸기', () => editor('일정 문서 바꾸기', [field('구글 문서 주소', 'url', got.url, { type: 'url', placeholder: 'https://docs.google.com/document/d/' }, '일정 탭을 연 상태에서 주소창의 주소를 그대로 붙여 넣습니다. 비워 두면 처음 문서로 돌아갑니다.')], (f) => set({ url: f.url.trim(), show: got.show })), 'small')),
+  el('p', { class: got.error ? 'hint warn' : 'hint' }, got.error || `일정 ${days.length}개를 읽었습니다. ${day(days[0])}부터 ${day(days.at(-1))}까지 적혀 있습니다.`),
+  el('p', { class: 'hint' }, '달마다 "2027년 1월"이라고 적고 그 아래에 일요일부터 토요일까지의 달력 표를 둡니다. 일정과 일정 사이는 한 줄 비웁니다. [교무]처럼 적으면 학교 일정으로, 2교시처럼 적으면 수업으로 나뉩니다.')),
+  el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '메인 화면의 오늘일정'), button(got.show ? '숨기기' : '보이기', attempt(() => set({ url: got.url, show: !got.show })), 'small')),
+    el('p', { class: 'hint' }, got.show ? '자주 쓰는 페이지 묶음 바로 위에 보입니다.' : '메인 화면에서 숨겼습니다. 일정 화면에는 그대로 나옵니다.')));
 }
 
 // ---------- 플랜 ----------
@@ -376,7 +391,7 @@ function editStyle(id) {
   }, p && (() => { const arr = styles(); if (arr.length < 2) return toast('그림 방식은 하나 이상 있어야 합니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function studioTab() {
-  if (!basic.length) basic = (await import('./prompts.js?v=20270101a')).PROMPTS;
+  if (!basic.length) basic = (await import('./prompts.js?v=20270101b')).PROMPTS;
   if (tab !== 'studio') return;
   const own = Boolean(state.content.prompts?.length), arr = own ? state.content.prompts : basic;
   const shift = (i, step) => { if (arr[i + step]) move(styles(), i, step); };
@@ -579,8 +594,8 @@ async function checkTab() {
   const put = (row, { ok, text, todo }) => { const mark = $('b', row); mark.className = `status ${ok ? 'good' : 'warn'}`; mark.textContent = ok ? '정상' : '확인'; $('small', row).replaceChildren(text, todo ? el('em', {}, todo) : ''); };
   const run = async (row, fn) => { try { put(row, await fn()); } catch (e) { put(row, { ok: false, text: e.status === undefined ? '확인하지 못했습니다. 인터넷 연결을 확인해 주세요.' : e.message }); } };
   const head = el('p', { class: 'hint', role: 'status' }, '점검하는 중입니다…');
-  const names = ['서버 코드', '구글 캘린더', '백업', '저장 공간', '로그인', '올라간 화면 파일', '이 기기에 내려받은 화면', '직접 만든 웹페이지', '겹치는 링크'];
-  const [server, cal, back, room, login, files, device, pages, links] = names.map(line);
+  const names = ['서버 코드', '구글 캘린더', '일정 문서', '백업', '저장 공간', '로그인', '올라간 화면 파일', '이 기기에 내려받은 화면', '직접 만든 웹페이지', '겹치는 링크'];
+  const [server, cal, doc, back, room, login, files, device, pages, links] = names.map(line);
   list.append(...rows);
   $('#view').replaceChildren(el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '사이트 점검'), button('다시 점검', () => checkTab(), 'small')), head, list),
     el('section', { class: 'panel' }, el('div', { class: 'panel-head' }, el('h2', {}, '이 기기에 내려받은 화면'), button('이 기기에 새로 받기', attempt(renew), 'small')),
@@ -591,12 +606,13 @@ async function checkTab() {
       let c;
       try { c = await call('check'); } catch (e) {
         put(server, e.status === 404 ? { ok: false, text: '예전 코드입니다.', todo: '새 Code.gs를 붙여 넣고 배포 > 배포 관리 > 연필 > 새 버전으로 배포합니다.' } : { ok: false, text: e.message });
-        for (const r of [cal, back, room, login]) put(r, { ok: false, text: '서버 코드를 먼저 확인해 주세요.' });
+        for (const r of [cal, doc, back, room, login]) put(r, { ok: false, text: '서버 코드를 먼저 확인해 주세요.' });
         return;
       }
       const used = Math.round(Math.max(c.size / c.max, c.lifeSize / c.lifeMax) * 100);
       put(server, { ok: true, text: `${c.version}판이 작동하고 있습니다.` });
       put(cal, c.calendar > 0 ? { ok: true, text: `캘린더 ${c.calendar}개를 읽습니다.` } : c.calendar === 0 ? { ok: false, text: '보여 주는 캘린더가 없습니다.', todo: '플랜 탭에서 캘린더를 고릅니다.' } : { ok: false, text: '캘린더를 읽지 못했습니다.', todo: 'Apps Script에서 setup을 다시 실행해 권한을 허용합니다.' });
+      put(doc, c.version >= 5 ? (c.schedule ? { ok: true, text: `일정 ${c.schedule}개를 읽습니다.` } : { ok: false, text: c.scheduleError, todo: '일정 탭에서 문서 주소를 확인합니다. 권한 문제면 Apps Script에서 setup을 다시 실행합니다.' }) : { ok: false, text: '일정 문서는 서버 코드 5판부터 읽습니다.', todo: '새 Code.gs와 appsscript.json을 넣고 setup을 실행한 뒤 배포합니다.' });
       put(back, c.backup && since(c.backup) <= 60 ? { ok: true, text: `마지막으로 내려받은 날: ${when(c.backup)}` } : { ok: false, text: c.backup ? `내려받은 지 ${since(c.backup)}일이 지났습니다.` : '전체 백업을 내려받은 기록이 없습니다.', todo: '백업·되돌리기 탭에서 내려받기를 누릅니다.' });
       put(room, { ok: used < 80, text: `가장 많이 쓴 곳이 ${used}%입니다. 되돌릴 수 있는 내용은 ${c.versions}개입니다.`, todo: used < 80 ? '' : '지난 플랜과 쓰지 않는 링크를 지웁니다.' });
       put(login, { ok: c.fails < 5, text: c.fails ? `최근 7일 동안 비밀번호가 틀린 적이 ${c.fails}번 있습니다.` : '최근 7일 동안 비밀번호가 틀린 적이 없습니다.', todo: c.fails < 5 ? '' : '내가 한 것이 아니면 로그인한 기기 탭에서 비밀번호를 바꿉니다.' });

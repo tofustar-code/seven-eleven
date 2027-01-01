@@ -1,6 +1,6 @@
 // 업무 도구 목록. 도구는 tools 폴더의 HTML 파일이고, 저마다 따로 돌아갑니다. 목록은 관리 화면에서 바꿉니다.
-import { $, el, session, showHome } from './common.js?v=20270101a';
-import { TOOLS } from './tool-list.js?v=20270101a';
+import { $, el, session, showHome } from './common.js?v=20270101b';
+import { TOOLS } from './tool-list.js?v=20270101b';
 
 const TONES = [4, 2, 0, 1, 3, 5, 6];
 function show(data) {

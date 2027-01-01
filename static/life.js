@@ -1,5 +1,5 @@
 // 인생 후반전: 퇴직까지 남은 날, 올해의 목표, 1년 한 장, 하고 싶은 일, 웹페이지 인계 지도, 학년말 자료 정리
-import { $, api, day as dayText, dialog, el, leave, onReturn, session, toast } from './common.js?v=20270101a';
+import { $, api, day as dayText, dialog, el, leave, onReturn, session, toast } from './common.js?v=20270101b';
 
 const RETIRE = 2036; // 퇴직 날짜를 정하기 전에 쓰는 어림한 해
 // 퇴직까지 남은 해에 따라 할 일. [남은 해가 이보다 크거나 같으면, 이름, 할 일]
