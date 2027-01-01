@@ -1,8 +1,8 @@
 // 구글 문서에서 읽은 일정. 메인 화면의 오늘일정과 일정 화면이 함께 씁니다.
 // 일정: { d: 첫날, e: 마지막 날(하루면 비움), t: 제목, note, kind: '' 개인 | 'school' 학교 | 'class' 수업, part: 부서, time, till, off: 줄을 그어 끝낸 일 }
-import { api, el, leave, onReturn, reloaded, session } from './common.js?v=20270101b';
-import { addDays, todayKst } from './calendar.js?v=20270101b';
-import { holidayOf } from './days.js?v=20270101b';
+import { api, el, leave, onReturn, reloaded, session } from './common.js?v=20270101c';
+import { todayKst } from './calendar.js?v=20270101c';
+import { holidayOf } from './days.js?v=20270101c';
 
 export const KINDS = { '': '개인', school: '학교', class: '수업' };
 export const WEEK = '일월화수목금토';
@@ -16,15 +16,13 @@ export const on = (list, d) => list.filter((e) => e.d <= d && lastOf(e) >= d).so
 export const clock = (e) => (e.time ? `${e.time}${e.till ? `~${e.till}` : ''}` : '');
 export const until = (e, d) => (e.e && e.e > d ? `${+e.e.slice(5, 7)}월 ${+e.e.slice(8)}일까지` : '');
 
-// 오늘 줄은 늘 보이고, 나머지 날은 단추를 눌러 폅니다. 주말에는 다음 주까지 보여 줍니다.
-let open = false;
+// 메인 화면에는 오늘 것만 보여 줍니다. 제목을 누르면 일정 화면으로 갑니다.
 const plan = (e, d) => el('span', { class: `do ${e.off ? 'off' : ''}`, 'data-kind': e.kind || 'own' }, clock(e) && el('b', {}, clock(e)), e.part && el('i', {}, e.part), e.t, e.note && !/\n/.test(e.note) && !/^https?:/.test(e.note) && el('small', {}, e.note), until(e, d) && el('small', {}, until(e, d)));
 export function todayBox(box, list) {
-  const now = todayKst(), w = new Date(now).getUTCDay(), end = addDays(now, w === 6 ? 8 : (7 - w) % 7 || 7), all = tidy(list), later = [];
-  const row = (label, d, items, cls) => el('li', { class: cls }, el('span', { class: 'when' }, label, holidayOf(d) && el('small', {}, holidayOf(d))), el('div', {}, items.length ? items.map((e) => plan(e, d)) : el('span', { class: 'none' }, '등록된 일정이 없습니다.')));
-  for (let d = addDays(now, 1); d <= end; d = addDays(d, 1)) { const items = all.filter((e) => e.d === d); if (items.length || holidayOf(d)) later.push(row(shortDay(d), d, items)); }
-  box.replaceChildren(el('h2', {}, el('a', { href: 'schedule.html' }, '오늘일정')), el('ul', {}, row(shortDay(now), now, on(all, now), 'now'), ...(open ? later : [])),
-    el('p', {}, later.length > 0 && el('button', { type: 'button', 'aria-expanded': String(open), onclick: () => { open = !open; todayBox(box, list); box.querySelector('button').focus(); } }, open ? '오늘만 보기' : `${w % 6 ? '이번 주' : '다음 주'} 일정 더 보기`), el('a', { href: 'schedule.html' }, '전체 일정')));
+  const now = todayKst(), items = on(tidy(list), now), rest = holidayOf(now);
+  box.replaceChildren(el('h2', {}, el('a', { href: 'schedule.html' }, '오늘일정')), el('ul', {}, el('li', { class: 'now' },
+    el('span', { class: 'when' }, shortDay(now), rest && el('small', {}, rest)),
+    el('div', {}, items.length ? items.map((e) => plan(e, now)) : el('span', { class: 'none' }, '등록된 일정이 없습니다.')))));
 }
 
 // draw(자료, 안내): 지난번에 받은 것을 먼저 보여 주고, 새로 받으면 다시 부릅니다. 받은 지 3분이 안 됐으면 다시 묻지 않습니다.

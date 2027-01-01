@@ -1,8 +1,8 @@
 // 일정: 구글 문서의 달력을 월간, 주간, 전체로 한눈에 보여 줍니다. 고치는 일은 문서에서 합니다.
-import { $, el, leave, session, toast } from './common.js?v=20270101b';
-import { addDays, dayName, todayKst } from './calendar.js?v=20270101b';
-import { clock, KINDS, lastOf, on, shortDay, showAgenda, tidy, until, WEEK } from './agenda.js?v=20270101b';
-import { holidayOf } from './days.js?v=20270101b';
+import { $, el, leave, session, toast } from './common.js?v=20270101c';
+import { addDays, dayName, todayKst } from './calendar.js?v=20270101c';
+import { clock, KINDS, lastOf, on, shortDay, showAgenda, tidy, until, WEEK } from './agenda.js?v=20270101c';
+import { holidayOf } from './days.js?v=20270101c';
 
 const LONG = 14; // 이보다 긴 일정은 달력에 첫날과 마지막 날만 적습니다
 let data = null, note = '', all = [], view = 'month', day = todayKst(), kind = 'all', word = '';

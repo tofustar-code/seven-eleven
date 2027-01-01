@@ -1,4 +1,4 @@
-import { $, api, day, dialog, el, lastDay, leave, logo, period, session, toast, VERSION, WORDS } from './common.js?v=20270101b';
+import { $, api, day, dialog, el, lastDay, leave, logo, period, session, toast, VERSION, WORDS } from './common.js?v=20270101c';
 
 const app = $('#app');
 const newId = () => crypto.randomUUID().slice(0, 8);
@@ -296,7 +296,7 @@ function editTool(id) {
   }, t && (() => { const arr = toolsOf(); if (arr.length < 2) return toast('도구는 하나 이상 있어야 합니다. 대신 숨길 수 있습니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function toolsTab() {
-  if (!firstTools.length) firstTools = (await import('./tool-list.js?v=20270101b')).TOOLS;
+  if (!firstTools.length) firstTools = (await import('./tool-list.js?v=20270101c')).TOOLS;
   if (tab !== 'tools') return;
   if (!fresh4()) return $('#view').replaceChildren(el('section', { class: 'panel' }, el('h2', {}, '업무 도구 목록'), needNew()));
   const c = state.content, own = Boolean(c.tools?.length), arr = own ? c.tools : firstTools, shift = (i, step) => { if (arr[i + step]) move(toolsOf(), i, step); };
@@ -391,7 +391,7 @@ function editStyle(id) {
   }, p && (() => { const arr = styles(); if (arr.length < 2) return toast('그림 방식은 하나 이상 있어야 합니다.'); arr.splice(arr.findIndex((x) => x.id === id), 1); save(); }));
 }
 async function studioTab() {
-  if (!basic.length) basic = (await import('./prompts.js?v=20270101b')).PROMPTS;
+  if (!basic.length) basic = (await import('./prompts.js?v=20270101c')).PROMPTS;
   if (tab !== 'studio') return;
   const own = Boolean(state.content.prompts?.length), arr = own ? state.content.prompts : basic;
   const shift = (i, step) => { if (arr[i + step]) move(styles(), i, step); };

@@ -1,7 +1,7 @@
-import { $, el, nest, showHome } from './common.js?v=20270101b';
-import { sky } from './sky.js?v=20270101b';
-import { showCalendar } from './calendar.js?v=20270101b';
-import { showAgenda, todayBox } from './agenda.js?v=20270101b';
+import { $, el, nest, showHome } from './common.js?v=20270101c';
+import { sky } from './sky.js?v=20270101c';
+import { showCalendar } from './calendar.js?v=20270101c';
+import { showAgenda, todayBox } from './agenda.js?v=20270101c';
 
 sky($('#sky'), $('#clock'));
 

@@ -145,14 +145,13 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 /* 일정(구글 문서)과 메인 화면의 오늘일정 */
 [data-kind=own] { --dot: #a5533a; } [data-kind=school] { --dot: #47695a; } [data-kind=class] { --dot: #4f6b86; }
 .red { color: var(--danger); } .off { color: var(--muted); text-decoration: line-through; }
-.today-box { grid-column: 1 / -1; display: grid; grid-template-columns: 124px 1fr; gap: 0 12px; align-items: baseline; padding: 16px 20px 10px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); }
+.today-box { grid-column: 1 / -1; display: grid; grid-template-columns: 124px 1fr; gap: 0 12px; align-items: baseline; padding: 16px 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); }
 .today-box h2 { font-size: 22px; color: var(--main-dark); } .today-box h2 a { text-decoration: none; }
-.today-box ul { min-width: 0; margin: 0; padding: 0; list-style: none; } .today-box li { display: flex; gap: 4px 16px; padding: 5px 0; } .today-box li + li { border-top: 1px solid var(--beige); }
+.today-box ul { min-width: 0; margin: 0; padding: 0; list-style: none; } .today-box li { display: flex; gap: 4px 16px; padding: 5px 0; }
 .today-box .when { flex: none; width: 108px; color: var(--muted); } .today-box .now .when { color: var(--main-dark); font-weight: 700; } .today-box .when small { display: block; color: var(--danger); font-weight: 500; }
 .today-box li > div { flex: 1; min-width: 0; } .today-box .none { color: var(--muted); }
 .do { display: block; margin-bottom: 3px; padding-left: 10px; border-left: 3px solid var(--dot); } .now .do { font-weight: 500; }
 .do b { margin-right: 6px; font-variant-numeric: tabular-nums; } .do i { margin-right: 6px; color: var(--sage); font-size: 14px; font-style: normal; font-weight: 600; } .do small { margin-left: 8px; color: var(--muted); font-size: 14px; font-weight: 400; }
-.today-box p { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 20px; } .today-box p > * { min-height: 40px; padding: 0; border: 0; background: none; color: var(--main); font-size: 15px; font-weight: 600; line-height: 40px; text-decoration: underline; text-underline-offset: 4px; }
 .bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 16px; }
 .switch { display: flex; gap: 2px; padding: 3px; border-radius: var(--r); background: var(--beige); } .switch button { display: inline-flex; gap: 6px; align-items: center; min-height: 38px; padding: 4px 14px; border: 0; border-radius: 9px; background: none; font-weight: 500; white-space: nowrap; }
 .switch button[aria-pressed=true] { background: var(--card); color: var(--main-dark); font-weight: 700; box-shadow: 0 1px 4px #5a3a2433; }
@@ -291,7 +290,7 @@ dialog h2 { font-size: 21px; }
   .day .num { flex: 0 0 26px; margin-inline: calc(50% - 13px); text-align: center; line-height: 26px; }
   .day.today .num { margin-block: 0; margin-left: calc(50% - 13px); }
   .cal-tools { margin-left: 0; }
-  .today-box { grid-template-columns: 1fr; padding: 12px 14px 6px; } .today-box p { grid-column: 1; }
+  .today-box { grid-template-columns: 1fr; padding: 12px 14px; }
   #find { flex: 1 1 130px; margin-left: 0; } .two { grid-template-columns: 1fr; }
   .plans .day { min-height: 60px; justify-content: center; } .plans .day .num { margin-bottom: 0; } .plans .rest { display: none; } .plans .chip { flex: none; width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: var(--dot); } .plans .chip span { display: none; }
   .week section { grid-template-columns: 1fr; padding: 8px 14px; }
